@@ -97,7 +97,7 @@ Proyek dimulai dari tahap **Learning Problem (L)** dengan menetapkan masalah, tu
 1. Jumlah fasilitas kesehatan dan tenaga kesehatan antar kabupaten/kota di Provinsi Jawa Timur berpotensi berbeda, sementara jumlah penduduk yang harus dilayani juga tidak sama.
 2. Jumlah fasilitas kesehatan secara langsung belum cukup untuk menggambarkan tingkat kecukupan relatif suatu wilayah tanpa mempertimbangkan jumlah penduduk dan indikator pendukung lainnya.
 3. Belum tersedia label standar baku untuk mengategorikan tingkat kecukupan fasilitas kesehatan secara gabungan, sehingga diperlukan pendekatan unsupervised clustering untuk menemukan pengelompokan alami wilayah secara objektif.
-4. Diperlukan perbandingan performa antara model baseline (K-Means), model machine learning lanjutan (Agglomerative Hierarchical Clustering), dan model deep learning (Autoencoder-based Clustering) dalam membentuk klaster yang terpisah dengan baik dan mudah diinterpretasikan.
+4. Diperlukan perbandingan performa antara model baseline (K-Means), model machine learning lanjutan (Gaussian Mixture Model (GMM)), dan model deep learning (Deep Autoencoder + K-Means) dalam membentuk klaster yang terpisah dengan baik dan mudah diinterpretasikan.
 
 ### 3.2 Formulasi Learning Problem (WAJIB)
 
@@ -121,12 +121,11 @@ Tujuan harus spesifik, terukur, dan selaras dengan problem statement.
 > Sertakan minimal satu goal yang menunjukkan kontribusi terhadap target SDG yang dipilih (Bab 2.2).
 
 1. Mengumpulkan dan menyusun dataset fasilitas kesehatan, tenaga kesehatan, dan jumlah penduduk pada tingkat kabupaten/kota di Provinsi Jawa Timur berdasarkan sumber data yang dapat ditelusuri.
-2. Menentukan indikator dan aturan pelabelan tingkat kecukupan fasilitas kesehatan ke dalam kelas Rendah, Sedang, dan Tinggi secara transparan.
-3. Melakukan data preparation yang sesuai, termasuk pemeriksaan kelengkapan, konsistensi satuan, duplikasi, dan potensi data leakage.
-4. Membangun dan membandingkan tiga model klasifikasi, yaitu Decision Tree sebagai baseline, Random Forest sebagai model advanced, dan MLP sebagai model deep learning.
-5. Mengevaluasi performa ketiga model menggunakan macro F1-score, accuracy, precision, recall, dan confusion matrix pada data test.
-6. Mengidentifikasi pola perbedaan tingkat kecukupan fasilitas kesehatan antar kabupaten/kota di Jawa Timur sebagai informasi pendukung yang relevan dengan SDG 3, khususnya Target 3.8.
-7. Menyusun proyek yang dapat direproduksi melalui notebook, kode, dokumentasi, dan repository GitHub.
+2. Melakukan data preparation yang sesuai, termasuk pemeriksaan kelengkapan, konsistensi satuan, duplikasi, dan potensi data leakage.
+3. Membangun dan membandingkan tiga model clustering: K-Means (baseline), Agglomerative Hierarchical Clustering (advanced ML), dan Deep Autoencoder + Clustering (deep learning).
+4. Mengevaluasi hasil pengelompokan ketiga model menggunakan Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index.
+5. Memberikan label (Rendah, Sedang, Tinggi) pada klaster yang terbentuk untuk melihat wilayah prioritas di Provinsi Jawa Timur yang selaras dengan SDG 3 Target 3.8.
+6. Menyusun proyek yang dapat direproduksi melalui notebook, kode, dokumentasi, dan repository GitHub.
 
 
 ### 3.4 Solution Approach  **[M]**
@@ -244,6 +243,7 @@ Dataset utama terdiri atas 11 kolom yang memuat identitas wilayah, tahun pengama
 | Nama Fitur | Tipe Data | Deskripsi | Contoh Nilai |
 |---|---|---|---|
 | Kabupaten_Kota | String | Nama kabupaten atau kota di Provinsi Jawa Timur | Kab. Pacitan |
+| Tipe_Wilayah | String | Kategori administratif daerah (Kabupaten atau Kota)  | Kabupaten |
 | Tahun | Integer | Tahun pengamatan data | 2018 |
 | Jumlah_Rumah_Sakit | Integer | Jumlah rumah sakit umum dan rumah sakit khusus | 5 |
 | Jumlah_Puskesmas | Integer | Jumlah Puskesmas pada suatu wilayah | 24 |
@@ -254,6 +254,8 @@ Dataset utama terdiri atas 11 kolom yang memuat identitas wilayah, tahun pengama
 | Jumlah_Dokter | Integer | Jumlah tenaga kesehatan kategori dokter | 150 |
 | Jumlah_Perawat | Integer | Jumlah tenaga kesehatan kategori perawat | 800 |
 | Jumlah_Bidan | Integer | Jumlah tenaga kesehatan kategori bidan | 500 |
+| Luas_Wilayah_Km2 | Float | Luas wilayah administratif dalam satuan Km^2 | 1001.0 |
+| Jumlah_Kecamatan | Integer | Jumlah kecamatan di dalam kabupaten/kota tersebut | 18 |
 
 Variabel Kabupaten_Kota dan Tahun digunakan sebagai identitas pengamatan. Sementara itu, sembilan variabel lainnya menggambarkan jumlah fasilitas dan tenaga kesehatan serta jumlah penduduk pada setiap wilayah.
 
@@ -265,13 +267,13 @@ Berdasarkan hasil pemeriksaan dataset utama, ditemukan beberapa kondisi dan perm
 
 **Missing Values:**
 
-Terdapat 38 missing values pada fitur Jumlah_Klinik atau sebesar 12,5% dari keseluruhan 304 data. Seluruh nilai kosong tersebut berasal dari tahun 2018 pada 38 kabupaten/kota di Provinsi Jawa Timur.
+Terdapat 152 missing values pada fitur jumlah_puskesmas_ri sebesar 25% (76 missing value) dari keseluruhan 304 data. Dan jumlah_puskesmas_nri sebesar 25% (76 missing value) dari keseluruhan 304 data. Seluruh nilai kosong tersebut berasal dari tahun 2018 dan 2019 karena BPS belum memisahkan rincian Puskesmas rawat inap dan non-rawat inap pada kedua tahun tersebut.
 
 Nilai kosong dipertahankan dan tidak diubah menjadi nol karena data yang tidak tersedia tidak dapat langsung diartikan sebagai tidak adanya fasilitas klinik. Untuk menjaga konsistensi perhitungan indeks, indikator klinik tidak digunakan dalam pembentukan Indeks Kecukupan Fasilitas Kesehatan.
 
 **Duplicate Data:**
 
-Berdasarkan pemeriksaan kombinasi Kabupaten_Kota dan Tahun, tidak ditemukan data duplikat. Dataset memiliki 304 baris dengan 38 kabupaten/kota dan delapan tahun pengamatan.
+Berdasarkan pemeriksaan kombinasi Kabupaten_Kota dan Tahun, tidak ditemukan data duplikat. Dataset memiliki 304 baris dengan 38 kabupaten/kota dan delapan tahun pengamatan (2018-2025).
 
 **Outliers:**
 
@@ -281,7 +283,7 @@ Temuan tersebut merupakan indikasi perubahan ekstrem yang perlu diperiksa lebih 
 
 **Imbalanced Data:**
 
-Kondisi ketidakseimbangan kelas belum dapat ditentukan pada tahap Data Understanding karena variabel target berupa kategori Rendah, Sedang, dan Tinggi belum dibentuk. Pemeriksaan distribusi kelas akan dilakukan setelah perhitungan indeks dan klasifikasi menggunakan metode tertiles.
+Kondisi ketidakseimbangan kelas belum dapat ditentukan pada tahap Data Understanding karena belum memiliki label kelas di awal, proporsi jumlah anggota tiap kelompok baru akan terlihat setelah algoritma clustering dijalankan.
 
 **Noise:**
 
@@ -295,7 +297,7 @@ Beberapa permasalahan kualitas data yang ditemukan meliputi:
 
 1. Perbedaan struktur kolom dan format data pada setiap tahun publikasi.
 2. Perbedaan satuan jumlah penduduk, yaitu data tahun 2018–2024 disajikan dalam ribuan jiwa, sedangkan data tahun 2025 disajikan dalam jiwa.
-3. Terdapat nilai kosong pada data jumlah klinik tahun 2018.
+3. Terdapat nilai kosong pada data jumlah klinik tahun 2018, serta tidak ada pemisahan rinci jumlah_puskesmas_ri dan jumlah_puskesmas_nri pada tahun 2018-2019.
 4. Terdapat perbedaan kategori fasilitas kesehatan antarperiode.
 5. Ditemukan perubahan nilai yang cukup ekstrem pada beberapa variabel.
 6. Terdapat perubahan metodologi proyeksi penduduk pada periode pengamatan.
@@ -387,21 +389,21 @@ Setelah seluruh tahapan dilakukan, diperoleh dataset utama sebanyak 304 baris da
 **Aktivitas:**
 1. Creating New Features
 
-Pembentukan fitur baru dilakukan dengan menggabungkan jumlah rumah sakit umum dan rumah sakit khusus menjadi satu variabel, yaitu Jumlah_Rumah_Sakit. Penggabungan ini bertujuan untuk memperoleh informasi jumlah rumah sakit secara keseluruhan pada setiap kabupaten/kota dan tahun pengamatan.
+Pembentukan fitur baru dilakukan dengan menggabungkan beberapa informasi, membentuk penanda kategori wilayah, serta menghitung indikator rasio kecukupan dan kepadatan fasilitas kesehatan. Pada tahap awal, jumlah rumah sakit umum, rumah sakit khusus, dan rumah sakit bersalin (periode sebelum 2024) digabungkan menjadi satu variabel jumlah_rs_total, sedangkan jumlah dokter, perawat, dan bidan dijumlahkan menjadi jumlah_nakes_total, disertai pembentukan variabel tipe_wilayah (Kabupaten atau Kota) berdasarkan awalan nama daerah. Selanjutnya, dibentuk delapan fitur rasio kecukupan terhadap populasi dan wilayah administratif yang mengacu pada standar Kementerian Kesehatan serta WHO, meliputi rasio_tt_per_1000_penduduk, rasio_dokter_per_1000_penduduk, rasio_perawat_per_1000_penduduk, rasio_bidan_per_1000_penduduk, rasio_nakes_per_1000_penduduk, rasio_puskesmas_per_kecamatan, rasio_puskesmas_per_30rb_penduduk, dan rasio_posyandu_per_1000_penduduk. 
 
-Selain itu, dilakukan perencanaan pembentukan fitur rasio fasilitas dan tenaga kesehatan terhadap jumlah penduduk. Fitur tersebut nantinya digunakan untuk menggambarkan ketersediaan fasilitas dan tenaga kesehatan secara lebih proporsional antarwilayah.
+Selain itu, ditambahkan dua fitur kepadatan spasial untuk mengukur keterjangkauan jarak fisik layanan, yaitu kepadatan_faskes_primer_per_100km2 (gabungan Puskesmas dan Klinik per 100 km2) serta kepadatan_rs_per_100km2 (total Rumah Sakit per 100 km2). 
 
 2. Feature Extraction
 
-Ekstraksi fitur dilakukan dengan memilih informasi yang relevan dari beberapa dataset sumber. Data yang digunakan mencakup jumlah rumah sakit, Puskesmas, klinik, Posyandu, jumlah penduduk, tempat tidur rumah sakit, dokter, perawat, dan bidan.
+Ekstraksi fitur dilakukan dengan memilih informasi yang relevan dari beberapa dataset sumber seperti BPS dan Dinas Kesehatan Provinsi Jawa Timur. Data yang digunakan mencakup jumlah rumah sakit, Puskesmas, klinik, Posyandu, jumlah penduduk, tempat tidur rumah sakit, dokter, perawat, bidan, dan data luas wilayah serta jumlah kecamatan.
 
-Data dari berbagai sumber disesuaikan berdasarkan kabupaten/kota dan tahun pengamatan sehingga menghasilkan dataset utama dengan 11 kolom dan 304 baris.
+Data dari berbagai sumber disesuaikan berdasarkan kabupaten/kota dan tahun pengamatan sehingga menghasilkan dataset utama dengan 29 kolom dan 304 baris (mencakup 19 variabel dasar dan 10 variabel turunan).
 
 3. Feature Selection
 
-Seleksi fitur dilakukan dengan mempertimbangkan kesesuaian variabel terhadap tujuan penelitian. Variabel yang dipertahankan meliputi jumlah rumah sakit, Puskesmas, klinik, Posyandu, jumlah penduduk, tempat tidur rumah sakit, dokter, perawat, dan bidan.
+Seleksi fitur dilakukan untuk menentukan variabel yang digunakan sebagai input dalam proses clustering, sekaligus memisahkannya dari data identitas wilayah. Sebanyak 19 fitur digunakan, terdiri atas 1 variabel kategori wilayah (is_kota), 8 variabel jumlah fasilitas dan tenaga kesehatan, serta 10 variabel rasio kecukupan dan kepadatan fasilitas kesehatan.
 
-Identitas kabupaten/kota dan tahun tetap dipertahankan untuk keperluan pengelompokan serta analisis berdasarkan wilayah dan periode pengamatan.
+Sementara itu, kolom kabupaten_kota dan tahun tetap disimpan sebagai identitas atau metadata untuk membantu mengenali dan menganalisis hasil klaster. Adapun kolom jumlah_puskesmas_ri dan jumlah_puskesmas_nri tidak digunakan karena memiliki nilai kosong pada tahun 2018–2019 dan jumlahnya sudah terwakili dalam variabel jumlah_puskesmas.
 
 **[Jelaskan feature engineering yang Anda lakukan]**
 
@@ -410,7 +412,13 @@ Identitas kabupaten/kota dan tahun tetap dipertahankan untuk keperluan pengelomp
 **Untuk Data Tabular:**
 - Encoding (Label Encoding, One-Hot Encoding, Ordinal Encoding)
 - Scaling (Standardization, Normalization, MinMaxScaler)
+```
+5.3.1 Encoding Fitur Kategorikal: Kolom tipe_wilayah diubah menjadi angka biner is_kota (0 untuk Kabupaten, 1 untuk Kota) menggunakan OneHotEncoder(drop='if_binary').  
 
+5.3.2 Penyetaraan Skala (Feature Scaling): Karena algoritma clustering menghitung jarak antar titik data, perbedaan satuan (ribuan tempat tidur vs angka rasio desimal) akan mengacaukan hasil jika tidak disetarakan. Proyek ini menggunakan RobustScaler sebagai metode utama karena menghitung skala berdasarkan nilai tengah (median) dan rentang kuartil (IQR), sehingga tidak mudah terganggu oleh nilai ekstrem dari kota besar seperti Surabaya. Sebagai pembanding eksperimen, disiapkan pula versi StandardScaler. 
+
+5.3.3 Pencegahan Kebocoran Data (Anti-Leakage): Baik encoder maupun scaler hanya mempelajari parameter statistik dari data Train (fit_transform), lalu menerapkannya ke data Validation dan Test (transform). 
+```
 **Untuk Data Text:**
 - Tokenization
 - Lowercasing
@@ -437,19 +445,18 @@ Identitas kabupaten/kota dan tahun tetap dipertahankan untuk keperluan pengelomp
 
 **Strategi pembagian data:**
 ```
-- Training set: [X]% ([jumlah] samples)
-- Validation set: [X]% ([jumlah] samples) - jika ada
-- Test set: [X]% ([jumlah] samples)
-```
-**Contoh:**
-```
-Menggunakan stratified split untuk mempertahankan distribusi kelas:
-- Training: 80% (8000 samples)
-- Test: 20% (2000 samples)
+Menggunakan stratified split berdasarkan tipe_wilayah (Kabupaten vs. Kota):
+- Training set: 70% (212 samples — 162 Kabupaten, 50 Kota)
+- Validation set: 15% (46 samples — 35 Kabupaten, 11 Kota)
+- Test set: 15% (46 samples — 35 Kabupaten, 11 Kota)
 - Random state: 42 untuk reproducibility
 ```
 
-> **Penting:** Test set hanya digunakan **sekali** pada tahap P (evaluasi akhir). Tuning pada tahap O hanya boleh memakai validation set / cross-validation. Fit scaler/encoder hanya pada data training untuk menghindari data leakage.
+**Penjelasan:** Pembagian dataset dilakukan dalam dua tahap menggunakan fungsi train_test_split. Tahap pertama membagi 70% data (212 observasi) sebagai training set dan 30% (92 observasi) sebagai data sementara. Selanjutnya, data sementara dibagi menjadi 15% (46 observasi) untuk validation set dan 15% (46 observasi) untuk test set. Pembagian menggunakan random_state=42 agar hasilnya konsisten dan dapat diulang.
+
+Metode stratified split berdasarkan variabel tipe_wilayah diterapkan untuk menjaga proporsi Kabupaten (232 observasi atau 76,32%) dan Kota (72 observasi atau 23,68%) pada setiap subset.
+
+Pembagian dilakukan sebelum proses encoding dan feature scaling untuk mencegah data leakage. Encoder dan scaler dilatih menggunakan training set, sedangkan validation set digunakan untuk menentukan jumlah klaster optimal (\(k\)) dan melakukan hyperparameter tuning. Sementara itu, test set hanya digunakan untuk evaluasi akhir model.
 
 **[Jelaskan strategi splitting Anda dan alasannya]**
 
@@ -464,13 +471,14 @@ Menggunakan stratified split untuk mempertahankan distribusi kelas:
 
 ### 5.6 Ringkasan Data Preparation
 
-**Per langkah, jelaskan:**
-1. **Apa** yang dilakukan
-**[Jelaskan ]**
-2. **Mengapa** penting
-**[Jelaskan Mengapa ?]**
-3. **Bagaimana** implementasinya
-**[Jelaskan Bagaimana]**
+**5.6.1 Apa yang dilakukan**
+Menggabungkan 30 file data mentah BPS dan Dinkes Jawa Timur (2018–2025) menjadi satu tabel bersih berisi 304 baris dan 29 kolom. Proses ini meliputi penyeragaman nama 38 kabupaten/kota, penyamaan satuan penduduk ke jiwa penuh, pembuatan 10 fitur rasio kecukupan dan kepadatan fasilitas kesehatan, pemilihan 19 fitur utama, pembagian data menjadi Train (70%), Validation (15%), dan Test (15%), serta penyetaraan skala fitur dengan RobustScaler.   
+
+**5.6.1 Mengapa penting**
+Pembersihan dan penyamaan satuan mencegah kesalahan hitung, sedangkan perubahan angka ke bentuk rasio per penduduk membuat perbandingan antarwilayah menjadi adil. Pembagian data di awal mencegah kebocoran informasi (data leakage) sekaligus menjaga perbandingan jumlah Kabupaten dan Kota tetap seimbang, sementara RobustScaler menahan pengaruh angka ekstrem dari kota besar seperti Surabaya agar pengelompokan klaster tetap akurat.   
+
+**5.6.3 Bagaimana implementasinya**
+Seluruh proses dijalankan menggunakan Python (pandas, numpy, dan scikit-learn) pada notebook 02_data_preparation.ipynb. Nama wilayah dan format angka dirapikan memakai fungsi normalize_wilayah() dan clean_num(), lalu digabungkan dengan pd.merge(). Dataset dibagi menggunakan train_test_split terstratifikasi (random_state=42), dan transformasi OneHotEncoder serta RobustScaler hanya dilatih pada data Train sebelum diterapkan ke data Validation dan Test.  
 
 ---
 
@@ -482,43 +490,61 @@ Menggunakan stratified split untuk mempertahankan distribusi kelas:
 
 #### 6.1.1 Deskripsi Model  **[M]**
 
-**Nama Model:** [Nama model, misal: Logistic Regression]  
+**Nama Model:** K-Means Clustering  
 **Teori Singkat:**  
-[Jelaskan secara singkat bagaimana model ini bekerja]  
+K-Means membagi data ke dalam K kelompok (cluster) dengan menentukan K titik pusat (centroid), lalu memasukkan setiap observasi ke kelompok dengan jarak Euclidean terdekat terhadap centroid-nya. Posisi centroid diperbarui secara berulang dari nilai rata-rata anggotanya hingga konvergen.  
+
 **Alasan Pemilihan:**  
-[Mengapa memilih model ini sebagai baseline?]
+Dataset BPS dan Dinkes Jawa Timur (2018–2025) belum memiliki label kategori baku lintas indikator, sehingga unsupervised clustering menjadi pendekatan paling tepat. K-Means dipilih sebagai baseline karena cepat, sederhana, dan titik pusatnya mudah dibaca untuk memetakan tingkat kecukupan fasilitas kesehatan wilayah.
 
 #### 6.1.2 Hypothesis Space & Inductive Bias  **[M]**
 
-- **Model family / arsitektur:** [misal: model linear]
-- **Hypothesis space:** [himpunan fungsi yang dapat direpresentasikan, misal: batas keputusan linear]
-- **Inductive bias / asumsi:** [misal: hubungan fitur-target linear, fitur independen]
-- **Implikasi terhadap dataset Anda:** [apakah asumsi cocok dengan data?]
+- **Model family / arsitektur:** Centroid-based Partitioning Clustering (pengelompokan berbasis titik pusat).
+- **Hypothesis space:** Pembagian ruang fitur berdimensi 19 menjadi K kelompok berdasarkan jarak terdekat ke masing-masing centroid, dengan batas pemisah berupa garis lurus (hyperplane).
+- **Inductive bias / asumsi:** Mengasumsikan setiap klaster berbentuk bulat dengan ukuran dan tingkat penyebaran data yang relatif sama di sekitar centroid-nya.
+- **Implikasi terhadap dataset Anda:** Cocok sebagai tolak ukur awal pada 19 fitur numerik kontinu yang sudah diskalakan dengan RobustScaler, namun kurang fleksibel jika bentuk klaster antar kabupaten dan kota memanjang atau memiliki kepadatan berbeda.
 
 #### 6.1.3 Implementasi (Ringkas)  **[M]**
-```python
-# Contoh kode (opsional, bisa dipindah ke GitHub)
-from sklearn.linear_model import LogisticRegression
+```
+baseline_params = {
+    "n_clusters": OPTIMAL_K,
+    "init": "k-means++",
+    "n_init": 10,
+    "max_iter": 300,
+    "tol": 1e-4,
+    "random_state": 42
+}
 
-model_baseline = LogisticRegression(C=1.0, max_iter=100)
-model_baseline.fit(X_train, y_train)
-y_pred_baseline = model_baseline.predict(X_test)
+kmeans_baseline = KMeans(**baseline_params)
+kmeans_baseline.fit(X_train_robust)
+
+train_cluster_labels = kmeans_baseline.labels_
+val_cluster_labels = kmeans_baseline.predict(X_val_robust)
 ```
 
 #### 6.1.4 Optimization: Objective, Hyperparameter & Regularisasi  **[O]**
 
-**Objective/loss yang dioptimalkan:** [misal: log-loss + L2]  
+**Objective/loss yang dioptimalkan:** Meminimalkan total jarak kuadrat dari setiap titik data ke titik pusat klasternya: $$J = \sum_{k=1}^{K} \sum_{x_i \in C_k} \Vert{}x_i - \mu_k\Vert{}^2$$ 
 **Parameter yang digunakan:**
 ```
-[Tuliskan parameter penting, contoh:]
-- C (regularization): 1.0
-- solver: 'lbfgs'
-- max_iter: 100
+- n_clusters: 3 (hasil analisis Elbow Method & domain 3 tingkat kecukupan)
+
+- init: 'k-means++' (inisialisasi centroid cerdas agar terhindar dari local optima)
+
+- n_init: 10 (mengulang inisialisasi 10 kali untuk memilih inertia terendah)
+
+- max_iter: 300 (konvergen pada iterasi ke-9)
+
+- tol: 0.0001
+
+- random_state: 42
 ```
 
 #### 6.1.5 Hasil Awal  **[O → P]**
 
-**[Tuliskan hasil awal pada validation set; evaluasi akhir pada test set dijelaskan di Bab 7]**
+Berdasarkan pengujian pada Validation Set (46 sampel), Model 1 Baseline K-Means (K=3) memperoleh Silhouette Score sebesar 0,6199, DBI sebesar 0,7444, dan CHI sebesar 51,2309. Hasil ini menunjukkan kualitas klaster yang cukup baik, dengan nilai Silhouette pada Training Set sebesar 0,6549 dan DBI sebesar 0,7011.
+
+Model ini menghasilkan tiga kelompok wilayah, yaitu Klaster 0 yang didominasi kota metropolitan seperti Surabaya, Klaster 2 yang terdiri atas kota-kota menengah dengan rasio fasilitas tinggi seperti Malang, Kediri, Madiun, dan Blitar, serta Klaster 1 yang mencakup sebagian besar kabupaten dengan rasio fasilitas per kapita lebih rendah.
 
 ---
 
