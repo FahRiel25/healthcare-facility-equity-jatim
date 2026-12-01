@@ -2,7 +2,7 @@
 ## INFORMASI PROYEK
 
 **Judul Proyek:**  
-Analisis dan Klasifikasi Tingkat Kecukupan Fasilitas Kesehatan di Kabupaten/Kota Provinsi Jawa Timur Menggunakan Machine Learning
+Analisis dan Clustering Tingkat Kecukupan Fasilitas Kesehatan di Kabupaten/Kota Provinsi Jawa Timur
 
 
 **Anggota Kelompok:**
@@ -742,34 +742,61 @@ for k in K_CANDIDATES:
 
 **Parameter yang digunakan:**
 ```
-[Tuliskan parameter penting, contoh:]
-- n_estimators: 100
-- max_depth: 10
-- learning_rate: 0.1
-- min_samples_split: 2
+- n_components: 2 (kandidat kerja terpilih setelah tuning; diuji rentang 2, 3, 4 pada Grid Search)
+- covariance_type: full (diuji full, tied, diag, spherical pada Grid Search)
+- reg_covar: 0.0001 (1e-4, diuji rentang 1e-4, 1e-3, 1e-2, 1e-1)
+- init_params: kmeans (diuji kmeans dan k-means++)
+- n_init: 15 pada model final (10 pada Grid Search, 5 pada konfigurasi awal sebelum tuning)
+- max_iter: 500
+- tol: 0.001 (1e-3)
 ```
 
 **Hyperparameter Tuning (WAJIB minimal 1 metode sederhana):**
-- Metode: [Grid Search / Random Search / Bayesian Optimization]
-- Search space: [rentang parameter yang dicoba]
-- Skema validasi: [k-fold CV / validation set]
-- Best parameters: [...]
-- Skor validasi sebelum vs sesudah tuning: [...]
+- Metode: Grid Search (mengevaluasi seluruh 96 kombinasi parameter pada ruang pencarian; 0 kombinasi gagal).
+
+- Search space:
+   - n_components (k): [2, 3, 4
+   - covariance_type: ["full", "tied", "diag", "spherical"]
+   - reg_covar: [1e-4, 1e-3, 1e-2, 1e-1]
+   - init_params: ["kmeans", "k-means++"]
+   
+- Skema validasi: 5-Fold GroupKFold Cross-Validation pada data training saja (208 observasi dari 26 wilayah, dikelompokkan berdasarkan Kabupaten_Kota) serta Hold-out Validation Set (48 observasi dari 6 wilayah terpisah). Data test (48 observasi) tidak digunakan sama sekali pada tahap tuning.
+
+- Best parameters: [n_components = 2, covariance_type = "full", reg_covar = 0.0001 (1e-4), init_params = "kmeans", n_init = 15, max_iter = 500, tol = 1e-3, menggunakan seluruh 9 fitur (Val Silhouette = 0.7716 mengungguli 7 fitur non-redundan yang memperoleh Val Silhouette = 0.7136).]
+
+- Skor validasi sebelum vs sesudah tuning: 
+   - Sebelum tuning (k=2, cov=full, reg_covar=0.001, n_init=5): BIC_Train = 1,491.4020, Val_Clusters = 2, Val_Silhouette = 0.7716, Val_DBI = 0.3865, Val_CHI = 177.1833.
+
+   - Sesudah tuning (k=2, cov=full, reg_covar=0.0001, n_init=15): BIC_Train = 1,478.2709 (CV_Mean_Sil = 0.7442, CV_Mean_DBI = 0.4220), Val_Clusters = 2, Val_Silhouette = 0.7716, Val_DBI = 0.3865, Val_CHI = 177.1833.
+
+   - Catatan penjelasan: Penurunan BIC_Train dari 1,491.4020 menjadi 1,478.2709 menunjukkan kecocokan likelihood kompleksitas pada data training membaik, namun metrik Val_Silhouette, Val_DBI, dan Val_CHI pada validation set tetap sama (0.7716, 0.3865, 177.1833). Oleh karena itu, perbaikan BIC tidak disimpulkan sebagai peningkatan kualitas pemisahan klaster pada data validasi. Selain itu, konfigurasi k=3 yang hanya mengisi 2 klaster aktif pada validation set tidak dipilih hanya karena nilai BIC nya lebih rendah.
 
 #### 6.2.5 Kontrol Overfitting  **[O]**
-[Jelaskan regularisasi/pembatasan kompleksitas yang dipakai, misal: max_depth, min_samples_leaf, early stopping pada boosting]
+Pada dataset berukuran terbatas (308 observasi training dengan 9 fitur pada 26 wilayah), estimasi distribusi Gaussian rentan mengalami overfitting atau ketidakstabilan matriks kovarians. Kontrol overfitting diterapkan melalui beberapa mekanisme:
+- reg_covar: Menambahkan nilai regularisasi kecil ke diagonal matriks kovarians agar matriks tetap positive-definite dan tidak mengalami singularitas atau kolaps saat estimasi EM.
+
+- n_init: Menjalankan beberapa inisialisasi EM (10 kali saat Grid Search dan 15 kali pada model final) untuk mengurangi risiko terjebak pada local optimum yang kurang tergeneralisasi.
+
+- max_iter dan tol: Membatasi jumlah iterasi maksimum (500) dan menetapkan ambang toleransi perubahan lower bound (1e-3) agar proses EM berhenti secara terukur dan konsisten.
+
+- Evaluasi struktur kovarians & keterisian klaster: Membandingkan full, tied, diag, dan spherical serta mewajibkan seluruh komponen tetap aktif pada validation set (All_Active = True) daripada memilih model hanya berdasarkan BIC_Train.
 
 #### 6.2.6 Hasil Model  **[O → P]**
 
-**[Tuliskan hasil pada validation set; evaluasi akhir dijelaskan di Bab 7]**
-
+Pada validation set (48 observasi dari 6 wilayah), model GMM hasil tuning (k=2, cov=full, reg_covar=0.0001, init_params=kmeans, n_init=15) memperoleh:
+- Jumlah klaster terbentuk: 2 klaster aktif (seluruh komponen terisi penuh).
+- Validation Silhouette Score: 0.7716.
+- Validation Davies-Bouldin Index (DBI): 0.3865.
+- Validation Calinski-Harabasz Index (CHI): 177.1833.
+- Kepastian probabilitas & stabilitas: Rata-rata Max Posterior Probability 1.0000, rata-rata Assignment Entropy 0.0000, dan rata-rata Adjusted Rand Index (ARI) lintas 10 random seed sebesar 1.0000.
+(Evaluasi akhir pada test set akan dibahas pada Bab 7).
 ---
 
 ### 6.3 Model 3 — Deep Learning Model (WAJIB)
 
 #### 6.3.1 Deskripsi Model  **[M]**
 
-**Nama Model:** [Nama arsitektur, misal: CNN / LSTM / MLP]
+**Nama Model:** (Deep Autoencoder + Latent K-Means)
 
 ** (Centang) Jenis Deep Learning: **
 - [ ] Multilayer Perceptron (MLP) - untuk tabular
@@ -777,16 +804,17 @@ for k in K_CANDIDATES:
 - [ ] Recurrent Neural Network (LSTM/GRU) - untuk sequential/text
 - [ ] Transfer Learning - untuk image
 - [ ] Transformer-based - untuk NLP
-- [ ] Autoencoder - untuk unsupervised
+- [✔] Autoencoder - untuk unsupervised
 - [ ] Neural Collaborative Filtering - untuk recommender
 
 **Alasan Pemilihan:**  
-[Mengapa arsitektur ini cocok untuk dataset Anda?]
+Dataset berbentuk data tabular numerik berdimensi 9 fitur tanpa label target (unsupervised). Autoencoder sesuai untuk mempelajari representasi laten non-linear terkompresi (bottleneck) dari indikator rasio dan kepadatan fasilitas serta tenaga kesehatan sebelum dilakukan pengelompokan klaster.
 
 #### 6.3.2 Arsitektur Model, Hypothesis Space & Inductive Bias  **[M]**
 
-**Inductive bias arsitektur:** [misal: CNN → lokalitas & translation invariance; LSTM → ketergantungan sekuensial; MLP → tanpa asumsi struktur]  
-**Hypothesis space:** [kapasitas model: jumlah layer, unit, parameter]
+**Inductive bias arsitektur:** [Manifold learning assumption: mengasumsikan 9 fitur rasio dan kepadatan fasilitas serta tenaga kesehatan terletak pada manifold berdimensi lebih rendah sehingga dapat diringkas ke ruang laten non-linear dan direkonstruksi kembali melalui jaringan encoder–decoder.] 
+
+**Hypothesis space:** [Jaringan Deep Autoencoder dengan 5 hidden layers (16 -> 8 -> 4 -> 8 -> 16) ditambah BatchNormalization dan Dropout pada encoder (733 total parameters: 701 trainable parameters dan 32 non-trainable parameters).]
 
 **Deskripsi Layer:**
 
@@ -794,51 +822,62 @@ for k in K_CANDIDATES:
 
 **Contoh:**
 ```
-1. Input Layer: shape (224, 224, 3)
-2. Conv2D: 32 filters, kernel (3,3), activation='relu'
-3. MaxPooling2D: pool size (2,2)
-4. Conv2D: 64 filters, kernel (3,3), activation='relu'
-5. MaxPooling2D: pool size (2,2)
-6. Flatten
-7. Dense: 128 units, activation='relu'
-8. Dropout: 0.5
-9. Dense: 10 units, activation='softmax'
+1.input_9_fitur (InputLayer): shape (None, 9), params 0
 
-Total parameters: [jumlah]
-Trainable parameters: [jumlah]
+2. encoder_dense_1 (Dense): 16 units, activation='relu', L2 regularizer 1e-4, output shape (None, 16), params 160
+
+3. encoder_bn_1 (BatchNormalization): output shape (None, 16), params 64
+
+4. encoder_dropout_1 (Dropout): rate 0.1, output shape (None, 16), params 0
+
+5. encoder_dense_2 (Dense): 8 units, activation='relu', L2 regularizer 1e-4, output shape (None, 8), params 136
+
+6. bottleneck_latent (Dense): 4 units (latent_dim=4), activation='relu', output shape (None, 4), params 36
+
+7. decoder_dense_1 (Dense): 8 units, activation='relu', L2 regularizer 1e-4, output shape (None, 8), params 40
+
+8. decoder_dense_2 (Dense): 16 units, activation='relu', L2 regularizer 1e-4, output shape (None, 16), params 144
+
+9. output_rekonstruksi (Dense): 9 units, activation='linear', output shape (None, 9), params 153
+
+Total parameters: [733]
+Trainable parameters: [701]
 ```
 
 #### 6.3.3 Input & Preprocessing Khusus  **[M]**
 
-**Input shape:** [Sebutkan dimensi input]  
+**Input shape:** [(9), per observasi ((208, 9) untuk training dan (48, 9) untuk validationn)]  
+
 **Preprocessing khusus untuk DL:**
-- [Sebutkan preprocessing khusus seperti normalisasi, augmentasi, dll.]
+- Menggunakan 9 fitur yang telah distandardisasi (StandardScaler di-fit hanya pada data training di tahap Data Preparation) dan dikonversi ke tipe data float32 untuk komputasi tensor Keras/TensorFlow.
+- Tidak menggunakan augmentasi data sintetis agar tidak menciptakan kombinasi data wilayah administratif fiktif.
 
 #### 6.3.4 Optimization: Konfigurasi Training  **[O]**
 
 **Training Configuration:**
 ```
-- Optimizer: Adam / SGD / RMSprop
-- Learning rate: [nilai]
-- Loss function: [categorical_crossentropy / mse / binary_crossentropy / etc.]
-- Metrics: [accuracy / mae / etc.]
-- Batch size: [nilai]
-- Epochs: [nilai]
-- Validation split: [nilai] atau menggunakan validation set terpisah
-- Callbacks: [EarlyStopping, ModelCheckpoint, ReduceLROnPlateau, etc.]
-- Regularisasi: [Dropout / L2 / BatchNorm / augmentasi]
+- Optimizer: Adam 
+- Learning rate: [0.001 (1e-3) pada sanity check awal & Exp-2/Exp-3 (0.01 pada Exp-1)]
+- Loss function: mse (Mean Squared Error) 
+- Metrics: mae (Mean Absolute Error)
+- Batch size: [16 pada sanity check awal & Exp-2/Exp-3 (32 pada Exp-1)]
+- Epochs: [50 epochs pada sanity check awal; maksimal 100 epochs pada eksperimen tahap 2]
+- Validation split: Menggunakan hold-out validation set terpisah (48 observasi) serta 5-Fold GroupKFold Cross-Validation (groups=Kabupaten_Kota) pada data training (208 observasi)
+- Callbacks: EarlyStopping (monitor='val_loss', patience=12, restore_best_weights=True)
+- Regularisasi: Dropout (0.1), L2 kernel regularizer (1e-4), dan BatchNormalization
 ```
 
 **Eksperimen optimasi (minimal 2 konfigurasi dibandingkan):**
 
 | Eksperimen | Learning Rate | Batch Size | Regularisasi | Val Loss | Val Metric |
 |------------|---------------|------------|--------------|----------|------------|
-| Exp-1 | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Exp-2 | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Exp-1 (Tanpa Regulasi)| [0.01] | [32] | [Tidak ada (Dropout=0.0, L2=0.0)] | [0.4792] | [0.4144] |
+| Exp-2 (Dengan Dropout & L2)| [0.001] | [16] | [Dropout=0.1, L2=1e-4, BatchNorm] | [0.4013] | [0.3850] |
+| Exp-3 (Bottleneck 3 Fitur) | [0.001] | [16] | [Dropout=0.1, L2=1e-4, BatchNorm] | [0.5709] | [0.4636] |
 
 #### 6.3.5 Implementasi (Ringkas)  **[M + O]**
 
-**Framework:** TensorFlow/Keras / PyTorch
+**Framework:** TensorFlow/Keras
 ```python
 # Contoh kode TensorFlow/Keras
 import tensorflow as tf
