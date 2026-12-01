@@ -122,7 +122,7 @@ Tujuan harus spesifik, terukur, dan selaras dengan problem statement.
 
 1. Mengumpulkan dan menyusun dataset fasilitas kesehatan, tenaga kesehatan, dan jumlah penduduk pada tingkat kabupaten/kota di Provinsi Jawa Timur berdasarkan sumber data yang dapat ditelusuri.
 2. Melakukan data preparation yang sesuai, termasuk pemeriksaan kelengkapan, konsistensi satuan, duplikasi, dan potensi data leakage.
-3. Membangun dan membandingkan tiga model clustering: K-Means (baseline), Agglomerative Hierarchical Clustering (advanced ML), dan Deep Autoencoder + Clustering (deep learning).
+3. Membangun dan membandingkan tiga pendekatan unsupervised learning, yaitu K-Means sebagai model baseline, Gaussian Mixture Model (GMM) sebagai model machine learning lanjutan, serta Deep Autoencoder + Clustering sebagai model deep learning.
 4. Mengevaluasi hasil pengelompokan ketiga model menggunakan Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index.
 5. Memberikan label (Rendah, Sedang, Tinggi) pada klaster yang terbentuk untuk melihat wilayah prioritas di Provinsi Jawa Timur yang selaras dengan SDG 3 Target 3.8.
 6. Menyusun proyek yang dapat direproduksi melalui notebook, kode, dokumentasi, dan repository GitHub.
@@ -194,19 +194,29 @@ Model deep learning yang sesuai dengan jenis data.
 - ❌ Tidak ada evaluasi pada test set
 
 **[Jelaskan model deep learning yang Anda pilih dan alasannya]**
-#### Model 1 – Baseline Model: Decision Tree Classifier
+#### Model 1 – Baseline Model: K-Means Clustering
 
-Decision Tree dipilih sebagai model baseline karena proses pengambilan keputusannya relatif mudah dipahami dan dapat dijelaskan melalui aturan percabangan berdasarkan fitur. Model ini digunakan sebagai pembanding awal untuk mengetahui apakah pola pada data dapat dipelajari dengan pendekatan sederhana. Pembatasan kedalaman pohon dan jumlah minimum sampel pada daun akan dipertimbangkan untuk mengurangi overfitting.
+K-Means dipilih sebagai model baseline karena merupakan salah satu algoritma clustering yang umum digunakan dan memiliki mekanisme pengelompokan yang relatif sederhana. Algoritma ini mengelompokkan observasi berdasarkan jarak terhadap pusat klaster (centroid). Setiap observasi akan ditempatkan pada klaster dengan centroid terdekat, kemudian posisi centroid diperbarui secara iteratif hingga proses optimasi mencapai kondisi berhenti.
 
-#### Model 2 – Advanced / ML Model: Random Forest Classifier
+Dalam proyek ini, K-Means digunakan sebagai pendekatan awal untuk mengetahui pola pengelompokan berdasarkan sembilan fitur rasio dan kepadatan fasilitas serta tenaga kesehatan yang telah distandardisasi. Pengujian jumlah klaster dilakukan untuk memperoleh konfigurasi yang sesuai dengan karakteristik data. Kualitas hasil pengelompokan dievaluasi menggunakan metrik clustering yang telah ditentukan.
+#### Model 2 – Advanced / ML Model: Gaussian Mixture Model (GMM)
 
-Random Forest dipilih sebagai model machine learning lanjutan karena menggabungkan sejumlah pohon keputusan yang dilatih pada variasi sampel dan fitur. Pendekatan ensemble ini dapat menangkap hubungan non-linear serta interaksi antarfitur dan umumnya lebih stabil dibanding satu pohon keputusan. Hyperparameter seperti jumlah pohon (*n_estimators*), kedalaman maksimum (*max_depth*), dan jumlah minimum sampel pada daun akan diuji melalui tuning menggunakan data validasi atau cross-validation.
+Gaussian Mixture Model (GMM) dipilih sebagai model machine learning lanjutan karena menggunakan pendekatan probabilistik dalam membentuk kelompok data. Berbeda dengan K-Means yang menempatkan setiap observasi berdasarkan jarak ke centroid terdekat, GMM memodelkan data sebagai kombinasi beberapa distribusi Gaussian.
 
-#### Model 3 – Deep Learning Model: Multilayer Perceptron (MLP)
+GMM memperkirakan parameter distribusi, seperti bobot komponen, rata-rata, dan matriks kovarians, untuk menggambarkan struktur data. Estimasi parameter umumnya dilakukan menggunakan algoritma Expectation-Maximization (EM). Pendekatan ini memungkinkan model memperhitungkan bentuk dan sebaran kelompok data, serta menghasilkan probabilitas keanggotaan observasi pada setiap komponen.
 
-MLP dipilih karena dataset berbentuk tabular dan target merupakan klasifikasi multikelas. MLP akan menggunakan input berupa fitur numerik yang telah diproses, sedikitnya dua hidden layer, fungsi aktivasi ReLU, serta output Softmax untuk menghasilkan probabilitas tiga kelas. Model dilatih minimal 10 epoch, disertai pencatatan training time serta visualisasi training/validation loss dan metric per epoch. Konfigurasi learning rate, batch size, dan regularisasi akan dibandingkan untuk melihat pengaruhnya terhadap performa dan overfitting.
+Dalam proyek ini, GMM digunakan untuk membandingkan hasil pengelompokan probabilistik dengan pendekatan berbasis centroid pada K-Means. Pengujian dilakukan terhadap konfigurasi model yang relevan, kemudian kualitas hasil clustering dievaluasi menggunakan Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index.
+#### Model 3 – Deep Learning Model: Deep Autoencoder + Clustering
 
-**Batasan pendekatan:** Ketiga model mempelajari label yang dibentuk dari indikator kecukupan, sehingga hasilnya mengukur kemampuan model mereproduksi aturan label tersebut pada data yang belum dilihat. Hasil klasifikasi tidak secara otomatis membuktikan kondisi akses, mutu, atau kinerja layanan kesehatan yang sebenarnya.
+Deep Autoencoder dipilih sebagai pendekatan deep learning karena mampu mempelajari representasi data melalui jaringan saraf tiruan. Autoencoder terdiri atas dua bagian utama, yaitu encoder dan decoder. Encoder bertugas memetakan data masukan ke dalam representasi laten (latent representation) dengan dimensi yang lebih ringkas, sedangkan decoder berusaha merekonstruksi kembali data masukan dari representasi tersebut.
+
+Proses pelatihan Autoencoder dilakukan dengan meminimalkan reconstruction loss, yaitu selisih antara data masukan dan hasil rekonstruksi. Setelah model mempelajari representasi laten, hasil encoder digunakan sebagai masukan untuk proses clustering. Dengan demikian, pengelompokan dilakukan berdasarkan representasi fitur yang telah dipelajari oleh jaringan saraf tiruan.
+
+Dalam proyek ini, pendekatan Deep Autoencoder + Clustering digunakan untuk menguji apakah representasi laten dapat membantu menemukan struktur kelompok yang lebih sesuai pada dataset. Kualitas hasil pengelompokan kemudian dibandingkan dengan K-Means dan GMM menggunakan metrik evaluasi clustering yang sama.
+
+Catatan evaluasi model deep learning: Karena tugas yang digunakan adalah unsupervised clustering, metrik accuracy dan validation accuracy tidak digunakan sebagai ukuran keberhasilan. Proses pelatihan Autoencoder dipantau melalui reconstruction loss, sedangkan kualitas hasil clustering pada representasi laten dievaluasi menggunakan Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index. Waktu pelatihan juga dicatat sebagai bagian dari dokumentasi eksperimen.
+
+**Batasan pendekatan:** Ketiga model digunakan untuk menemukan pola pengelompokan berdasarkan karakteristik sembilan fitur yang tersedia. Label atau kategori interpretatif seperti Rendah, Sedang, dan Tinggi tidak digunakan sebagai target pelatihan. Interpretasi dilakukan setelah proses clustering melalui analisis profil masing-masing klaster. Oleh karena itu, hasil pengelompokan menggambarkan kemiripan karakteristik indikator dalam dataset dan tidak secara langsung membuktikan kualitas, keterjangkauan, maupun pemerataan pelayanan kesehatan yang sebenarnya.
 
 ---
 
@@ -247,7 +257,6 @@ Dataset utama terdiri atas 11 kolom yang memuat identitas wilayah, tahun pengama
 | Tahun | Integer | Tahun pengamatan data | 2018 |
 | Jumlah_Rumah_Sakit | Integer | Jumlah rumah sakit umum dan rumah sakit khusus | 5 |
 | Jumlah_Puskesmas | Integer | Jumlah Puskesmas pada suatu wilayah | 24 |
-| Jumlah_Klinik | Float | Jumlah klinik berdasarkan data yang tersedia | 12.0 |
 | Jumlah_Posyandu | Integer | Jumlah Posyandu pada suatu wilayah | 1.250 |
 | Jumlah_Penduduk | Float | Jumlah penduduk pada suatu wilayah dalam satuan jiwa | 588.600 |
 | Jumlah_Tempat_Tidur_RS | Integer | Jumlah tempat tidur rumah sakit, termasuk rumah sakit swasta berdasarkan sumber data | 430 |
@@ -257,52 +266,58 @@ Dataset utama terdiri atas 11 kolom yang memuat identitas wilayah, tahun pengama
 | Luas_Wilayah_Km2 | Float | Luas wilayah administratif dalam satuan Km^2 | 1001.0 |
 | Jumlah_Kecamatan | Integer | Jumlah kecamatan di dalam kabupaten/kota tersebut | 18 |
 
-Variabel Kabupaten_Kota dan Tahun digunakan sebagai identitas pengamatan. Sementara itu, sembilan variabel lainnya menggambarkan jumlah fasilitas dan tenaga kesehatan serta jumlah penduduk pada setiap wilayah.
+Kolom Kabupaten_Kota dan Tahun digunakan sebagai identitas observasi. Sementara itu, kolom jumlah fasilitas kesehatan, tenaga kesehatan, jumlah penduduk, luas wilayah, dan jumlah kecamatan digunakan sebagai komponen pembentukan indikator pada tahap feature engineering.
 
-Variabel Jumlah_Klinik memiliki tipe data float karena terdapat nilai kosong pada data tahun 2018. Sementara itu, Jumlah_Penduduk memiliki tipe data float akibat proses penggabungan dan penyesuaian satuan data.
+Dalam pembentukan fitur rumah sakit, penelitian menggunakan jumlah rumah sakit umum (Jumlah_Rumah_Sakit_Umum). Data rumah sakit khusus tidak digabungkan ke dalam variabel tersebut agar definisi variabel yang digunakan tetap konsisten dengan keputusan pengolahan data.
 
 ## 4.3 Kondisi Data
 
-Berdasarkan hasil pemeriksaan dataset utama, ditemukan beberapa kondisi dan permasalahan data sebagai berikut.
+Berdasarkan hasil pemeriksaan dataset utama terintegrasi yang mencakup 304 observasi dari 38 kabupaten/kota di Provinsi Jawa Timur selama periode 2018–2025, ditemukan beberapa kondisi dan karakteristik data yang perlu diperhatikan sebelum dilakukan proses pemodelan.
 
 **Missing Values:**
 
-Terdapat 152 missing values pada fitur jumlah_puskesmas_ri sebesar 25% (76 missing value) dari keseluruhan 304 data. Dan jumlah_puskesmas_nri sebesar 25% (76 missing value) dari keseluruhan 304 data. Seluruh nilai kosong tersebut berasal dari tahun 2018 dan 2019 karena BPS belum memisahkan rincian Puskesmas rawat inap dan non-rawat inap pada kedua tahun tersebut.
+Pemeriksaan *missing values* dilakukan untuk mengetahui kelengkapan nilai pada setiap variabel yang digunakan dalam dataset utama. Pemeriksaan ini penting karena nilai yang tidak tersedia dapat memengaruhi proses perhitungan fitur rasio dan kepadatan pada tahap *feature engineering*.
 
-Nilai kosong dipertahankan dan tidak diubah menjadi nol karena data yang tidak tersedia tidak dapat langsung diartikan sebagai tidak adanya fasilitas klinik. Untuk menjaga konsistensi perhitungan indeks, indikator klinik tidak digunakan dalam pembentukan Indeks Kecukupan Fasilitas Kesehatan.
+Dalam dataset utama terbaru, variabel yang digunakan telah disesuaikan dengan rancangan penelitian, yaitu jumlah rumah sakit umum, Puskesmas, Posyandu, tempat tidur rumah sakit, dokter, perawat, bidan, jumlah penduduk, luas wilayah, dan jumlah kecamatan. Data klinik serta rincian Puskesmas rawat inap dan non-rawat inap tidak digunakan dalam dataset final.
+
+Nilai yang tidak tersedia perlu dibedakan dari nilai nol. Nilai nol menunjukkan tidak adanya jumlah atau fasilitas pada variabel tertentu, sedangkan *missing value* menunjukkan informasi yang tidak tersedia pada sumber data. Oleh karena itu, penanganan nilai kosong dilakukan dengan memperhatikan keterangan dan karakteristik data sumber agar tidak menghasilkan interpretasi yang keliru.
 
 **Duplicate Data:**
 
-Berdasarkan pemeriksaan kombinasi Kabupaten_Kota dan Tahun, tidak ditemukan data duplikat. Dataset memiliki 304 baris dengan 38 kabupaten/kota dan delapan tahun pengamatan (2018-2025).
+Berdasarkan pemeriksaan kombinasi kolom `Kabupaten_Kota` dan `Tahun`, tidak ditemukan data duplikat pada dataset utama. Dataset terdiri atas 304 baris yang mencakup 38 kabupaten/kota selama delapan tahun pengamatan, yaitu 2018–2025.
+
+Pemeriksaan ini dilakukan untuk memastikan bahwa setiap kabupaten/kota hanya memiliki satu observasi pada setiap tahun pengamatan sehingga proses integrasi dan analisis antarperiode dapat dilakukan secara konsisten.
 
 **Outliers:**
 
-Pemeriksaan perubahan data antarperiode menunjukkan beberapa nilai yang mengalami perubahan cukup ekstrem. Contohnya adalah jumlah rumah sakit di Kabupaten Tuban yang berubah dari 5 unit pada tahun 2019 menjadi 94 unit pada tahun 2020. Selain itu, jumlah dokter di Kota Surabaya berubah dari 1.084 orang pada tahun 2020 menjadi 8.733 orang pada tahun 2021.
+Data fasilitas kesehatan dan tenaga kesehatan memiliki variasi nilai antarwilayah maupun antarperiode. Perbedaan jumlah penduduk, luas wilayah, serta konsentrasi fasilitas kesehatan dapat menyebabkan beberapa wilayah memiliki nilai indikator yang jauh lebih tinggi atau lebih rendah dibandingkan wilayah lainnya.
 
-Temuan tersebut merupakan indikasi perubahan ekstrem yang perlu diperiksa lebih lanjut. Penetapan outlier secara statistik menggunakan metode seperti Interquartile Range (IQR) masih perlu dilakukan sebelum menentukan apakah nilai tersebut benar-benar merupakan outlier.
+Kondisi tersebut perlu diperiksa untuk mengetahui apakah nilai ekstrem merupakan karakteristik aktual suatu wilayah atau disebabkan oleh ketidakkonsistenan pencatatan dan pengolahan data. Pemeriksaan outlier dapat dilakukan menggunakan metode statistik seperti *Interquartile Range* (IQR), serta didukung pemeriksaan perubahan nilai antarperiode.
+
+Nilai ekstrem tidak secara otomatis dihapus karena dapat merepresentasikan kondisi sebenarnya. Penanganannya perlu mempertimbangkan hasil pemeriksaan terhadap data sumber dan pengaruhnya terhadap proses clustering.
 
 **Imbalanced Data:**
 
-Kondisi ketidakseimbangan kelas belum dapat ditentukan pada tahap Data Understanding karena belum memiliki label kelas di awal, proporsi jumlah anggota tiap kelompok baru akan terlihat setelah algoritma clustering dijalankan.
+Ketidakseimbangan kelas tidak menjadi permasalahan utama pada tahap *Data Understanding* karena penelitian menggunakan pendekatan *Unsupervised Learning* dengan metode clustering. Pada tahap ini belum terdapat label kelas awal yang menunjukkan kelompok mayoritas maupun minoritas.
+
+Distribusi jumlah anggota setiap klaster baru dapat diketahui setelah algoritma clustering dijalankan. Oleh karena itu, proporsi anggota klaster akan dianalisis pada tahap evaluasi dan *cluster profiling*, bukan ditangani menggunakan teknik penyeimbangan kelas seperti pada permasalahan klasifikasi.
 
 **Noise:**
 
-Beberapa data menunjukkan perubahan jumlah fasilitas dan tenaga kesehatan yang cukup besar antarperiode. Selain itu, terdapat perbedaan penyajian dan definisi kategori pada beberapa publikasi. Kondisi tersebut perlu diperhatikan karena dapat memengaruhi konsistensi perbandingan data antarperiode.
+Potensi *noise* pada dataset dapat berasal dari perbedaan struktur, format, dan penyajian data pada publikasi setiap tahun. Selain itu, perubahan nilai fasilitas kesehatan dan tenaga kesehatan antarperiode perlu diperhatikan karena dapat memengaruhi pola yang dipelajari oleh algoritma clustering.
 
-Sebagai contoh, data klinik pada periode awal menggunakan kategori Klinik/Balai Kesehatan, sedangkan publikasi pada periode berikutnya menggunakan kategori Klinik Pratama. Oleh karena itu, perbedaan kategori sumber data perlu diperhatikan dalam interpretasi hasil penelitian.
+Untuk mengurangi pengaruh kesalahan pencatatan dan ketidakkonsistenan data, dilakukan penyesuaian format nilai numerik, normalisasi nama wilayah, penyeragaman satuan, serta pemeriksaan nilai yang tidak tersedia. Nilai yang menunjukkan perubahan cukup besar tetap perlu diperiksa berdasarkan sumber data sebelum ditetapkan sebagai kesalahan atau *noise*.
 
 **Data Quality Issues:**
 
-Beberapa permasalahan kualitas data yang ditemukan meliputi:
+Beberapa aspek kualitas data yang perlu diperhatikan dalam penelitian ini meliputi:
 
-1. Perbedaan struktur kolom dan format data pada setiap tahun publikasi.
-2. Perbedaan satuan jumlah penduduk, yaitu data tahun 2018–2024 disajikan dalam ribuan jiwa, sedangkan data tahun 2025 disajikan dalam jiwa.
-3. Terdapat nilai kosong pada data jumlah klinik tahun 2018, serta tidak ada pemisahan rinci jumlah_puskesmas_ri dan jumlah_puskesmas_nri pada tahun 2018-2019.
-4. Terdapat perbedaan kategori fasilitas kesehatan antarperiode.
-5. Ditemukan perubahan nilai yang cukup ekstrem pada beberapa variabel.
-6. Terdapat perubahan metodologi proyeksi penduduk pada periode pengamatan.
+1. Perbedaan struktur kolom dan format penyajian data pada setiap tahun publikasi.
+2. Perbedaan format penulisan nama kabupaten/kota pada sumber data yang berbeda.
+3. Perbedaan satuan jumlah penduduk sehingga diperlukan penyeragaman ke dalam satuan jiwa sebelum digunakan dalam perhitungan.
+4. Adanya variasi jumlah fasilitas kesehatan dan tenaga kesehatan antarwilayah maupun antarperiode.
 
-Selain itu, jumlah rumah sakit dalam dataset utama dihitung dari penjumlahan rumah sakit umum dan rumah sakit khusus. Pada proses tersebut, nilai kosong pada kedua komponen diperlakukan sebagai nol sesuai asumsi pengolahan yang digunakan.
+Secara keseluruhan, kondisi data tersebut menjadi pertimbangan dalam pelaksanaan tahap *Data Preparation*. Proses pembersihan, pemeriksaan kelengkapan, pembentukan fitur, analisis korelasi, dan standardisasi dilakukan untuk menghasilkan dataset yang lebih konsisten sebelum digunakan dalam pemodelan clustering.
 
 
 ### 4.4 Exploratory Data Analysis (EDA) - (**OPSIONAL**)
@@ -343,120 +358,171 @@ Selain itu, jumlah rumah sakit dalam dataset utama dihitung dari penjumlahan rum
 
 ---
 
-## 5. DATA PREPARATION  **[L]**
+## 5. DATA PREPARATION
 
-Bagian ini menjelaskan **semua** proses transformasi dan preprocessing data yang dilakukan.
 ### 5.1 Data Cleaning
-Proses data cleaning dilakukan melalui beberapa tahapan berikut.
+
+Proses data cleaning dilakukan untuk memastikan setiap dataset memiliki struktur, format, dan nilai yang konsisten sebelum digabungkan menjadi dataset utama. Tahapan ini meliputi beberapa proses berikut.
 
 **1. Penyesuaian Struktur Data**
 
-Setiap dataset memiliki struktur kolom dan format yang berbeda. Oleh karena itu, dilakukan penyesuaian nama kolom agar memiliki format yang seragam dan mempermudah proses penggabungan.
+Setiap dataset yang diperoleh dari berbagai sumber memiliki struktur kolom dan format penyajian yang berbeda. Oleh karena itu, dilakukan penyesuaian nama kolom agar memiliki format yang seragam. Penyesuaian ini bertujuan mempermudah proses pengolahan serta penggabungan data berdasarkan variabel yang sesuai.
 
 **2. Normalisasi Nama Wilayah**
 
-Nama kabupaten/kota diseragamkan untuk memastikan data dari berbagai sumber dapat digabungkan berdasarkan identitas wilayah yang sama. Penyesuaian dilakukan terhadap variasi penulisan seperti Kabupaten, Kab., Kab, dan Kota.
+Nama kabupaten/kota diseragamkan untuk memastikan data dari berbagai sumber dapat digabungkan berdasarkan identitas wilayah yang sama. Penyesuaian dilakukan terhadap variasi penulisan nama wilayah, seperti penggunaan istilah Kabupaten, Kab., Kab, dan Kota. Dengan demikian, setiap wilayah memiliki penamaan yang konsisten pada seluruh dataset.
 
 **3. Penghapusan Baris yang Tidak Diperlukan**
 
-Baris yang berisi jumlah keseluruhan Provinsi Jawa Timur, judul tabel, keterangan, catatan sumber, dan baris kosong tidak dimasukkan ke dalam dataset utama. Proses ini dilakukan agar data hanya mencakup 38 kabupaten/kota.
+Baris yang berisi jumlah keseluruhan Provinsi Jawa Timur, judul tabel, keterangan, catatan sumber, maupun baris kosong tidak dimasukkan ke dalam dataset. Proses ini dilakukan agar data yang digunakan hanya mencakup 38 kabupaten/kota di Provinsi Jawa Timur.
 
 **4. Penyesuaian Format Nilai Numerik**
 
-Nilai numerik yang menggunakan tanda pemisah ribuan, spasi, maupun tanda khusus disesuaikan menjadi format numerik agar dapat digunakan dalam perhitungan.
-
-Tanda hubung yang berdasarkan keterangan sumber merepresentasikan nilai nol diubah menjadi nol, sedangkan nilai yang tidak tersedia tetap dipertahankan sebagai missing value.
+Nilai pada kolom numerik disesuaikan agar memiliki format yang dapat diolah secara komputasional. Penyesuaian dilakukan terhadap nilai yang menggunakan tanda pemisah ribuan, spasi, maupun karakter khusus. Tanda hubung yang berdasarkan keterangan sumber merepresentasikan nilai nol dikonversi menjadi nol, sedangkan nilai yang menunjukkan data tidak tersedia tetap diperlakukan sebagai missing value.
 
 **5. Penyesuaian Satuan Jumlah Penduduk**
 
-Data jumlah penduduk tahun 2018–2024 disajikan dalam ribuan jiwa sehingga dikalikan dengan 1.000 untuk memperoleh satuan jiwa. Sementara itu, data tahun 2025 sudah menggunakan satuan jiwa sehingga tidak memerlukan konversi.
+Data jumlah penduduk tahun 2018–2024 disajikan dalam satuan ribuan jiwa sehingga dikalikan dengan 1.000 untuk memperoleh satuan jiwa. Sementara itu, data tahun 2025 telah menggunakan satuan jiwa sehingga tidak memerlukan konversi tambahan. Penyesuaian ini dilakukan agar seluruh data jumlah penduduk memiliki satuan yang konsisten.
 
-**6. Pembentukan Jumlah Rumah Sakit**
+**6. Penyesuaian Variabel Jumlah Rumah Sakit**
 
-Jumlah rumah sakit dibentuk melalui penjumlahan jumlah rumah sakit umum dan rumah sakit khusus. Nilai kosong pada kedua komponen diperlakukan sebagai nol sesuai asumsi pengolahan yang digunakan.
+Variabel jumlah rumah sakit pada dataset utama menggunakan data jumlah rumah sakit umum (RSU). Oleh karena itu, data rumah sakit umum disiapkan sebagai variabel `Jumlah_Rumah_Sakit_Umum` tanpa menjumlahkannya dengan jumlah rumah sakit khusus (RSK). Penyesuaian ini dilakukan agar variabel yang digunakan tetap sesuai dengan cakupan dataset akhir yang telah ditetapkan.
 
 **7. Penanganan Missing Values**
 
-Ditemukan 38 missing values pada variabel Jumlah_Klinik yang seluruhnya berasal dari tahun 2018. Nilai tersebut tidak diimputasi dan indikator klinik tidak digunakan dalam perhitungan indeks utama.
+Pemeriksaan missing values dilakukan untuk mengidentifikasi nilai yang tidak tersedia pada setiap variabel. Nilai yang tidak tersedia dibedakan dari nilai nol karena keduanya memiliki makna yang berbeda. Penanganan dilakukan dengan mempertimbangkan karakteristik variabel dan ketersediaan informasi dari sumber data. Variabel jumlah klinik dan pemisahan jumlah Puskesmas rawat inap maupun non-rawat inap tidak dimasukkan dalam dataset utama akhir.
 
 **8. Pemeriksaan Duplikasi**
 
-Pemeriksaan duplikasi dilakukan berdasarkan kombinasi Kabupaten_Kota dan Tahun. Hasil pemeriksaan menunjukkan tidak terdapat data duplikat.
+Pemeriksaan duplikasi dilakukan berdasarkan kombinasi atribut `Kabupaten_Kota` dan `Tahun`. Kombinasi kedua atribut tersebut digunakan sebagai identitas unik setiap observasi karena satu wilayah dapat memiliki beberapa catatan untuk tahun yang berbeda. Pemeriksaan ini bertujuan memastikan tidak terdapat pencatatan ganda pada wilayah dan tahun yang sama.
 
-Setelah seluruh tahapan dilakukan, diperoleh dataset utama sebanyak 304 baris dan 11 kolom yang mencakup 38 kabupaten/kota selama periode 2018–2025.
+Setelah tahapan data cleaning dilakukan, data dari berbagai sumber disiapkan untuk proses integrasi. Dataset utama yang digunakan dalam penelitian terdiri atas **304 baris dan 12 kolom**, yang mencakup 38 kabupaten/kota di Provinsi Jawa Timur selama periode 2018–2025. Dataset tersebut selanjutnya digunakan sebagai dasar untuk tahapan feature engineering dan preprocessing.
 
 ### 5.2 Feature Engineering
-**Aktivitas:**
-1. Creating New Features
 
-Pembentukan fitur baru dilakukan dengan menggabungkan beberapa informasi, membentuk penanda kategori wilayah, serta menghitung indikator rasio kecukupan dan kepadatan fasilitas kesehatan. Pada tahap awal, jumlah rumah sakit umum, rumah sakit khusus, dan rumah sakit bersalin (periode sebelum 2024) digabungkan menjadi satu variabel jumlah_rs_total, sedangkan jumlah dokter, perawat, dan bidan dijumlahkan menjadi jumlah_nakes_total, disertai pembentukan variabel tipe_wilayah (Kabupaten atau Kota) berdasarkan awalan nama daerah. Selanjutnya, dibentuk delapan fitur rasio kecukupan terhadap populasi dan wilayah administratif yang mengacu pada standar Kementerian Kesehatan serta WHO, meliputi rasio_tt_per_1000_penduduk, rasio_dokter_per_1000_penduduk, rasio_perawat_per_1000_penduduk, rasio_bidan_per_1000_penduduk, rasio_nakes_per_1000_penduduk, rasio_puskesmas_per_kecamatan, rasio_puskesmas_per_30rb_penduduk, dan rasio_posyandu_per_1000_penduduk. 
+Feature engineering dilakukan untuk membentuk variabel baru yang dapat merepresentasikan tingkat ketersediaan fasilitas dan tenaga kesehatan secara proporsional pada setiap kabupaten/kota di Provinsi Jawa Timur. Proses ini mengolah variabel dasar dari dataset utama menjadi indikator rasio dan kepadatan dengan mempertimbangkan jumlah penduduk, jumlah kecamatan, serta luas wilayah agar perbandingan antarwilayah tidak bias oleh ukuran populasi maupun luas geografis.
 
-Selain itu, ditambahkan dua fitur kepadatan spasial untuk mengukur keterjangkauan jarak fisik layanan, yaitu kepadatan_faskes_primer_per_100km2 (gabungan Puskesmas dan Klinik per 100 km2) serta kepadatan_rs_per_100km2 (total Rumah Sakit per 100 km2). 
+**1. Creating New Features**
 
-2. Feature Extraction
+Pembentukan fitur baru dilakukan dengan menghitung sembilan indikator rasio dan kepadatan sebagai kandidat fitur pemodelan. Penetapan rumus dan skala pengali pada fitur-fitur tersebut didasarkan pada empat rujukan utama berikut:
 
-Ekstraksi fitur dilakukan dengan memilih informasi yang relevan dari beberapa dataset sumber seperti BPS dan Dinas Kesehatan Provinsi Jawa Timur. Data yang digunakan mencakup jumlah rumah sakit, Puskesmas, klinik, Posyandu, jumlah penduduk, tempat tidur rumah sakit, dokter, perawat, bidan, dan data luas wilayah serta jumlah kecamatan.
+1. **Peraturan Menteri Kesehatan (Permenkes) RI Nomor 19 Tahun 2024 tentang Penyelenggaraan Pusat Kesehatan Masyarakat (Pasal 10):** Menetapkan kewajiban minimal satu Puskesmas di setiap kecamatan serta rasio penduduk terhadap Puskesmas sebesar 1:30.000. Ketentuan ini menjadi dasar langsung pembentukan `rasio_puskesmas_per_kecamatan` dan `rasio_puskesmas_per_30rb_penduduk`.
+2. **Profil Kesehatan Indonesia dan Pedoman Perencanaan Kebutuhan SDM Kesehatan (Kemenkes RI):** Menggunakan satuan indikator per 1.000 penduduk untuk mengukur ketersediaan tenaga medis dan keperawatan secara relatif terhadap populasi. Acuan ini digunakan pada `rasio_dokter_per_1000_penduduk`, `rasio_perawat_per_1000_penduduk`, dan `rasio_bidan_per_1000_penduduk`.
+3. **Indikator Statistik Kesehatan Global WHO (*Global Health Observatory* — *Hospital Bed Density*):** Menggunakan rasio kapasitas tempat tidur rumah sakit terhadap populasi sebagai indikator ketersediaan layanan rawat inap rujukan (`rasio_tt_per_1000_penduduk`). Skala per 1.000 penduduk dipilih sebagai penyesuaian satuan penyajian agar seragam dengan indikator tenaga kesehatan, tanpa menetapkan ambang minimum baku karena WHO menyatakan tidak ada norma global tunggal yang berlaku untuk semua wilayah.
+4. **Normalisasi Beban Populasi dan Kepadatan Spasial (*Spatial Density*):** Karena acuan resmi Kemenkes untuk Posyandu menggunakan basis per desa/kelurahan, skala per 1.000 penduduk digunakan pada `rasio_posyandu_per_1000_penduduk` sebagai indikator normalisasi jangkauan layanan berbasis masyarakat terhadap populasi. Sementara itu, skala per 100 km² digunakan pada `kepadatan_puskesmas_per_100km2` dan `kepadatan_rs_per_100km2` untuk menggambarkan konsentrasi fasilitas terhadap luas wilayah dalam angka yang mudah diinterpretasikan.
 
-Data dari berbagai sumber disesuaikan berdasarkan kabupaten/kota dan tahun pengamatan sehingga menghasilkan dataset utama dengan 29 kolom dan 304 baris (mencakup 19 variabel dasar dan 10 variabel turunan).
+Rincian sembilan fitur kandidat yang dibentuk disajikan pada tabel berikut.
 
-3. Feature Selection
+| No. | Nama Fitur | Rumus Perhitungan | Dasar dan Tujuan |
+|---|---|---|---|
+| 1 | `rasio_tt_per_1000_penduduk` | (Jumlah tempat tidur RS / Jumlah penduduk) × 1.000 | Menggambarkan kapasitas tempat tidur rumah sakit relatif terhadap populasi berdasarkan indikator *Hospital Bed Density* WHO yang disesuaikan ke skala per 1.000 penduduk. |
+| 2 | `rasio_dokter_per_1000_penduduk` | (Jumlah dokter / Jumlah penduduk) × 1.000 | Menggambarkan ketersediaan dokter per 1.000 penduduk mengacu pada satuan indikator Profil Kesehatan Indonesia dan SDM Kesehatan Kemenkes RI. |
+| 3 | `rasio_perawat_per_1000_penduduk` | (Jumlah perawat / Jumlah penduduk) × 1.000 | Menggambarkan ketersediaan tenaga perawat per 1.000 penduduk mengacu pada satuan indikator SDM Kesehatan Kemenkes RI. |
+| 4 | `rasio_bidan_per_1000_penduduk` | (Jumlah bidan / Jumlah penduduk) × 1.000 | Menggambarkan ketersediaan tenaga bidan per 1.000 penduduk mengacu pada satuan indikator SDM Kesehatan Kemenkes RI. |
+| 5 | `rasio_puskesmas_per_kecamatan` | Jumlah Puskesmas / Jumlah kecamatan | Menggambarkan pemerataan Puskesmas secara administratif berdasarkan ketentuan minimal satu Puskesmas per kecamatan pada Permenkes No. 19 Tahun 2024 Pasal 10. |
+| 6 | `rasio_puskesmas_per_30rb_penduduk` | (Jumlah Puskesmas / Jumlah penduduk) × 30.000 | Menggambarkan kecukupan Puskesmas terhadap beban populasi berdasarkan rasio 1:30.000 penduduk pada Permenkes No. 19 Tahun 2024 Pasal 10. |
+| 7 | `rasio_posyandu_per_1000_penduduk` | (Jumlah Posyandu / Jumlah penduduk) × 1.000 | Menggambarkan jangkauan layanan Posyandu relatif terhadap populasi menggunakan normalisasi per 1.000 penduduk. |
+| 8 | `kepadatan_puskesmas_per_100km2` | (Jumlah Puskesmas / Luas wilayah) × 100 | Menggambarkan konsentrasi spasial Puskesmas per 100 km² untuk mempertimbangkan perbedaan luas wilayah antar kabupaten/kota. |
+| 9 | `kepadatan_rs_per_100km2` | (Jumlah total rumah sakit / Luas wilayah) × 100 | Menggambarkan konsentrasi spasial total rumah sakit (gabungan RSU dan RS Khusus) per 100 km² luas wilayah. |
 
-Seleksi fitur dilakukan untuk menentukan variabel yang digunakan sebagai input dalam proses clustering, sekaligus memisahkannya dari data identitas wilayah. Sebanyak 19 fitur digunakan, terdiri atas 1 variabel kategori wilayah (is_kota), 8 variabel jumlah fasilitas dan tenaga kesehatan, serta 10 variabel rasio kecukupan dan kepadatan fasilitas kesehatan.
+Selain sembilan fitur di atas, turut dihitung fitur agregat `rasio_nakes_per_1000_penduduk` (total dokter, perawat, dan bidan per 1.000 penduduk) sebagai indikator deskriptif untuk kebutuhan profil klaster (*cluster profiling*). Seluruh indikator rasio dan kepadatan ini berperan sebagai representasi numerik bagi algoritma *unsupervised clustering*, sedangkan standar acuan resmi dari Permenkes maupun Kemenkes digunakan sebagai pembanding pada tahap interpretasi klaster, bukan sebagai aturan pelabelan (*threshold*) sebelum pemodelan.
 
-Sementara itu, kolom kabupaten_kota dan tahun tetap disimpan sebagai identitas atau metadata untuk membantu mengenali dan menganalisis hasil klaster. Adapun kolom jumlah_puskesmas_ri dan jumlah_puskesmas_nri tidak digunakan karena memiliki nilai kosong pada tahun 2018–2019 dan jumlahnya sudah terwakili dalam variabel jumlah_puskesmas.
+**2. Feature Extraction**
 
+Ekstraksi fitur dilakukan dengan mengintegrasikan variabel-variabel yang relevan dari seluruh dataset sumber berdasarkan kunci `kabupaten_kota` dan `tahun` pengamatan (2018–2025).
+
+Variabel dasar inti yang diekstraksi meliputi jumlah total rumah sakit (agregat RSU dan RS Khusus), jumlah Puskesmas, jumlah Posyandu, jumlah tempat tidur rumah sakit, jumlah dokter, jumlah perawat, jumlah bidan, jumlah penduduk, luas wilayah, dan jumlah kecamatan. Bersama dengan atribut identitas (`kabupaten_kota`, `tahun`, `tipe_wilayah`) serta fitur rasio turunannya, terbentuk dataset master sebanyak **304 baris dan 28 kolom** yang mencakup 38 kabupaten/kota di Provinsi Jawa Timur selama delapan tahun.
+
+Dari dataset master tersebut, diekstraksi subset fitur untuk keperluan pemodelan clustering sebanyak **304 baris dan 11 kolom**, yang terdiri atas dua kolom metadata identitas (`kabupaten_kota` dan `tahun`) serta sembilan fitur rasio dan kepadatan hasil *feature engineering*.
+
+**3. Feature Selection**
+
+Seleksi fitur dilakukan untuk menentukan variabel numerik yang dimasukkan ke dalam algoritma *clustering*. Pada tahap awal, ditetapkan sembilan fitur rasio dan kepadatan sebagai fitur kandidat pemodelan. Fitur gabungan `rasio_nakes_per_1000_penduduk` dikecualikan dari masukan model agar tidak menimbulkan redundansi maupun bobot ganda bersama tiga rasio tenaga kesehatan individual (`rasio_dokter_per_1000_penduduk`, `rasio_perawat_per_1000_penduduk`, dan `rasio_bidan_per_1000_penduduk`).
+
+Sementara itu, kolom `kabupaten_kota`, `tahun`, dan `tipe_wilayah` dipertahankan sebagai metadata untuk mengidentifikasi wilayah, periode pengamatan, dan karakteristik administratif pada tahap profil klaster, sehingga tidak dilibatkan dalam perhitungan jarak algoritma *clustering*.
+
+Kesembilan fitur kandidat selanjutnya dianalisis melalui uji korelasi untuk mengidentifikasi hubungan antarvariabel dan potensi multikolinearitas sebelum memasuki tahap pemodelan. Dengan demikian, seleksi fitur sepenuhnya didasarkan pada karakteristik distribusi dan keterkaitan antarfitur dalam kerangka *unsupervised learning*.
 **[Jelaskan feature engineering yang Anda lakukan]**
 
 ### 5.3 Data Transformation
 
-**Untuk Data Tabular:**
-- Encoding (Label Encoding, One-Hot Encoding, Ordinal Encoding)
-- Scaling (Standardization, Normalization, MinMaxScaler)
-```
-5.3.1 Encoding Fitur Kategorikal: Kolom tipe_wilayah diubah menjadi angka biner is_kota (0 untuk Kabupaten, 1 untuk Kota) menggunakan OneHotEncoder(drop='if_binary').  
+Data transformation merupakan tahap pengubahan data ke dalam format yang sesuai untuk digunakan dalam proses pemodelan machine learning. Pada penelitian ini, transformasi difokuskan pada data tabular, khususnya melalui pemilihan fitur numerik, penyetaraan skala, dan pembagian dataset menjadi data training, validation, dan testing.
 
-5.3.2 Penyetaraan Skala (Feature Scaling): Karena algoritma clustering menghitung jarak antar titik data, perbedaan satuan (ribuan tempat tidur vs angka rasio desimal) akan mengacaukan hasil jika tidak disetarakan. Proyek ini menggunakan RobustScaler sebagai metode utama karena menghitung skala berdasarkan nilai tengah (median) dan rentang kuartil (IQR), sehingga tidak mudah terganggu oleh nilai ekstrem dari kota besar seperti Surabaya. Sebagai pembanding eksperimen, disiapkan pula versi StandardScaler. 
+**1. Encoding Fitur**
 
-5.3.3 Pencegahan Kebocoran Data (Anti-Leakage): Baik encoder maupun scaler hanya mempelajari parameter statistik dari data Train (fit_transform), lalu menerapkannya ke data Validation dan Test (transform). 
-```
-**Untuk Data Text:**
-- Tokenization
-- Lowercasing
-- Removing punctuation/stopwords
-- Stemming/Lemmatization
-- Padding sequences
-- Word embedding (Word2Vec, GloVe, fastText)
+Encoding merupakan proses mengubah data kategorikal menjadi representasi numerik agar dapat diproses oleh algoritma machine learning. Namun, pada penelitian ini tidak dilakukan encoding terhadap fitur kategorikal karena seluruh fitur yang digunakan sebagai masukan clustering telah berbentuk numerik.
 
-**Untuk Data Image:**
-- Resizing
-- Normalization (pixel values 0-1 atau -1 to 1)
-- Data augmentation (rotation, flip, zoom, brightness, etc.)
-- Color space conversion
+Kolom `Kabupaten_Kota` dan `Tahun` tetap dipertahankan sebagai metadata untuk mengidentifikasi wilayah dan periode pengamatan, tetapi tidak digunakan sebagai input algoritma clustering. Selain itu, variabel kategori wilayah seperti `tipe_wilayah` atau `is_kota` tidak digunakan dalam pemodelan. Dengan demikian, proses Label Encoding, One-Hot Encoding, maupun Ordinal Encoding tidak diterapkan.
 
-**Untuk Time Series:**
-- Creating time windows
-- Lag features
-- Rolling statistics
-- Differencing
+**2. Penyetaraan Skala (Feature Scaling)**
+
+Penyetaraan skala dilakukan karena sembilan fitur clustering memiliki rentang nilai dan satuan yang berbeda. Beberapa fitur berupa rasio terhadap jumlah penduduk, sedangkan fitur lainnya berupa rasio berdasarkan jumlah kecamatan atau kepadatan fasilitas terhadap luas wilayah. Perbedaan skala tersebut dapat memengaruhi perhitungan jarak antarobservasi pada algoritma clustering, khususnya K-Means.
+
+Metode yang digunakan adalah **StandardScaler**, yaitu teknik standardisasi yang mengubah nilai setiap fitur berdasarkan nilai rata-rata (*mean*) dan standar deviasi (*standard deviation*) pada data training.
+
+Standardisasi dilakukan menggunakan persamaan berikut:
+
+$$
+z = \frac{x-\mu}{\sigma}
+$$
+
+Keterangan:
+
+- $z$ = nilai fitur setelah standardisasi.
+- $x$ = nilai fitur sebelum standardisasi.
+- $\mu$ = nilai rata-rata (*mean*) fitur pada data training.
+- $\sigma$ = standar deviasi (*standard deviation*) fitur pada data training.
+
+Melalui proses ini, setiap fitur pada data training memiliki rata-rata mendekati 0 dan standar deviasi mendekati 1. StandardScaler dipilih agar setiap fitur memiliki skala yang sebanding sehingga fitur dengan rentang nilai lebih besar tidak secara otomatis mendominasi perhitungan jarak.
+
+Hasil standardisasi selanjutnya digunakan sebagai masukan dalam proses pemodelan clustering.
+
+**3. Pembagian Dataset (Data Splitting)**
+
+Dataset dibagi menjadi tiga subset, yaitu data training, validation, dan testing. Pembagian dilakukan dengan pendekatan berbasis kelompok wilayah (*group-based splitting*) menggunakan atribut `Kabupaten_Kota` sebagai kelompok pembagian.
+
+Pendekatan ini diterapkan agar seluruh data tahunan dari satu kabupaten/kota hanya berada pada satu subset. Dengan demikian, observasi dari wilayah yang sama tidak tersebar ke dalam data training, validation, dan testing secara bersamaan. Hal ini bertujuan mengurangi risiko kebocoran informasi antar-subset yang dapat memengaruhi evaluasi model.
+
+Pembagian dataset menghasilkan komposisi sebagai berikut.
+
+| Subset | Jumlah Observasi | Jumlah Wilayah | Persentase |
+|---|---:|---:|---:|
+| Training | 208 | 26 | 68,42% |
+| Validation | 48 | 6 | 15,79% |
+| Testing | 48 | 6 | 15,79% |
+| **Total** | **304** | **38** | **100%** |
+
+Setiap wilayah memiliki delapan observasi tahunan selama periode 2018–2025. Oleh karena itu, pembagian dilakukan berdasarkan kelompok wilayah untuk mempertahankan seluruh rangkaian observasi tahunan dari setiap wilayah dalam subset yang sama.
+
+**4. Pencegahan Kebocoran Data (Data Leakage Prevention)**
+
+Pencegahan data leakage dilakukan dengan memastikan bahwa proses pembelajaran parameter standardisasi hanya menggunakan data training. Parameter berupa nilai rata-rata dan standar deviasi setiap fitur dihitung menggunakan data training melalui proses `fit_transform()`.
+
+Setelah parameter standardisasi diperoleh, parameter yang sama diterapkan pada data validation dan testing menggunakan proses `transform()`. Dengan demikian, informasi statistik dari data validation dan testing tidak digunakan dalam proses pembelajaran parameter standardisasi.
+
+Pendekatan ini bertujuan menjaga independensi data evaluasi sehingga proses pengujian model dapat memberikan gambaran yang lebih objektif terhadap kemampuan model dalam mengelompokkan data dari wilayah yang tidak digunakan pada proses training.
+
+Secara keseluruhan, transformasi data menghasilkan tiga subset yang telah melalui proses standardisasi menggunakan parameter dari data training. Dataset hasil transformasi tersebut selanjutnya digunakan sebagai masukan untuk tahap pemodelan clustering menggunakan K-Means, Gaussian Mixture Model (GMM), dan Deep Autoencoder + Clustering.
 
 **[Jelaskan transformasi yang Anda lakukan]**
 
 ### 5.4 Data Splitting
 
 **Strategi pembagian data:**
-```
-Menggunakan stratified split berdasarkan tipe_wilayah (Kabupaten vs. Kota):
-- Training set: 70% (212 samples — 162 Kabupaten, 50 Kota)
-- Validation set: 15% (46 samples — 35 Kabupaten, 11 Kota)
-- Test set: 15% (46 samples — 35 Kabupaten, 11 Kota)
+
+```text
+Menggunakan Group-Based Splitting berdasarkan Kabupaten_Kota:
+- Training set: 68,42% (208 observasi — 26 Kabupaten/Kota)
+- Validation set: 15,79% (48 observasi — 6 Kabupaten/Kota)
+- Test set: 15,79% (48 observasi — 6 Kabupaten/Kota)
 - Random state: 42 untuk reproducibility
 ```
 
-**Penjelasan:** Pembagian dataset dilakukan dalam dua tahap menggunakan fungsi train_test_split. Tahap pertama membagi 70% data (212 observasi) sebagai training set dan 30% (92 observasi) sebagai data sementara. Selanjutnya, data sementara dibagi menjadi 15% (46 observasi) untuk validation set dan 15% (46 observasi) untuk test set. Pembagian menggunakan random_state=42 agar hasilnya konsisten dan dapat diulang.
+**Penjelasan:** Pembagian dataset dilakukan dalam dua tahap menggunakan fungsi `GroupShuffleSplit` dengan `Kabupaten_Kota` sebagai variabel pengelompokan. Tahap pertama memisahkan 6 Kabupaten/Kota (48 observasi) sebagai test set dan 32 Kabupaten/Kota sebagai data sementara. Selanjutnya, data sementara dibagi menjadi 26 Kabupaten/Kota (208 observasi) untuk training set dan 6 Kabupaten/Kota (48 observasi) untuk validation set. Proses pembagian menggunakan `random_state=42` agar hasilnya konsisten dan dapat diulang.
 
-Metode stratified split berdasarkan variabel tipe_wilayah diterapkan untuk menjaga proporsi Kabupaten (232 observasi atau 76,32%) dan Kota (72 observasi atau 23,68%) pada setiap subset.
+Metode Group-Based Splitting diterapkan agar seluruh data dari satu Kabupaten/Kota hanya berada dalam satu subset. Dengan demikian, delapan observasi tahunan dari setiap wilayah tidak tersebar ke subset yang berbeda sehingga dapat mengurangi risiko data leakage dan menguji kemampuan model dalam mengelompokkan wilayah yang belum pernah digunakan selama pelatihan.
 
-Pembagian dilakukan sebelum proses encoding dan feature scaling untuk mencegah data leakage. Encoder dan scaler dilatih menggunakan training set, sedangkan validation set digunakan untuk menentukan jumlah klaster optimal (\(k\)) dan melakukan hyperparameter tuning. Sementara itu, test set hanya digunakan untuk evaluasi akhir model.
+Pembagian dilakukan sebelum proses feature scaling untuk mencegah data leakage. StandardScaler dilatih menggunakan training set, kemudian diterapkan pada validation set dan test set. Validation set digunakan untuk membantu pemilihan konfigurasi dan jumlah klaster optimal, sedangkan test set digunakan untuk evaluasi akhir model.
 
 **[Jelaskan strategi splitting Anda dan alasannya]**
 
@@ -472,13 +538,21 @@ Pembagian dilakukan sebelum proses encoding dan feature scaling untuk mencegah d
 ### 5.6 Ringkasan Data Preparation
 
 **5.6.1 Apa yang dilakukan**
-Menggabungkan 30 file data mentah BPS dan Dinkes Jawa Timur (2018–2025) menjadi satu tabel bersih berisi 304 baris dan 29 kolom. Proses ini meliputi penyeragaman nama 38 kabupaten/kota, penyamaan satuan penduduk ke jiwa penuh, pembuatan 10 fitur rasio kecukupan dan kepadatan fasilitas kesehatan, pemilihan 19 fitur utama, pembagian data menjadi Train (70%), Validation (15%), dan Test (15%), serta penyetaraan skala fitur dengan RobustScaler.   
+Proses data preparation dilakukan dengan membersihkan dan mengintegrasikan empat kelompok dataset dari BPS dan Dinas Kesehatan Jawa Timur periode 2018–2025 menjadi dataset utama berisi 304 baris dan 12 kolom. Tahapan selanjutnya meliputi penyeragaman nama 38 kabupaten/kota, penyamaan satuan jumlah penduduk ke dalam jiwa, serta pembentukan sembilan fitur rasio dan kepadatan fasilitas kesehatan. Kesembilan fitur tersebut kemudian diperiksa melalui analisis distribusi, outlier, dan korelasi sebelum digunakan dalam proses clustering.
+
+Dataset dibagi menggunakan Group-Based Splitting menjadi Training Set (208 observasi), Validation Set (48 observasi), dan Test Set (48 observasi). Selanjutnya, dilakukan standardisasi fitur menggunakan StandardScaler.   
 
 **5.6.1 Mengapa penting**
-Pembersihan dan penyamaan satuan mencegah kesalahan hitung, sedangkan perubahan angka ke bentuk rasio per penduduk membuat perbandingan antarwilayah menjadi adil. Pembagian data di awal mencegah kebocoran informasi (data leakage) sekaligus menjaga perbandingan jumlah Kabupaten dan Kota tetap seimbang, sementara RobustScaler menahan pengaruh angka ekstrem dari kota besar seperti Surabaya agar pengelompokan klaster tetap akurat.   
+Pembersihan dan penyeragaman data diperlukan untuk menjaga konsistensi informasi antarwilayah dan tahun. Pembentukan fitur rasio dan kepadatan memungkinkan kondisi fasilitas kesehatan dibandingkan secara lebih proporsional dengan mempertimbangkan jumlah penduduk, jumlah kecamatan, dan luas wilayah.
+
+Pembagian data berdasarkan kabupaten/kota dilakukan untuk mencegah observasi dari wilayah yang sama tersebar ke subset berbeda sehingga mengurangi risiko data leakage. Sementara itu, StandardScaler digunakan untuk menyamakan skala fitur karena perbedaan rentang nilai dapat memengaruhi hasil pengelompokan, khususnya pada algoritma K-Means dan GMM.   
 
 **5.6.3 Bagaimana implementasinya**
-Seluruh proses dijalankan menggunakan Python (pandas, numpy, dan scikit-learn) pada notebook 02_data_preparation.ipynb. Nama wilayah dan format angka dirapikan memakai fungsi normalize_wilayah() dan clean_num(), lalu digabungkan dengan pd.merge(). Dataset dibagi menggunakan train_test_split terstratifikasi (random_state=42), dan transformasi OneHotEncoder serta RobustScaler hanya dilatih pada data Train sebelum diterapkan ke data Validation dan Test.  
+Seluruh proses dijalankan menggunakan Python dengan pustaka pandas, NumPy, dan scikit-learn pada notebook 02_data_preparation_clustering_final_revisi(1).ipynb. Data dibersihkan melalui seleksi kolom, normalisasi nama wilayah, konversi tipe data, validasi data, dan penggabungan menggunakan pd.merge().
+
+Feature engineering dilakukan dengan menghitung sembilan indikator rasio dan kepadatan berdasarkan jumlah fasilitas kesehatan, tenaga kesehatan, penduduk, kecamatan, dan luas wilayah. Pembagian data menggunakan GroupShuffleSplit dengan random_state=42 berdasarkan kolom Kabupaten_Kota. StandardScaler kemudian di-fit menggunakan Training Set dan diterapkan pada Validation Set serta Test Set.
+
+Hasil akhir proses data preparation, termasuk dataset bersih, fitur clustering, hasil pembagian data, hasil standardisasi, analisis diagnostik, dan objek scaler, disimpan dalam file hasil_data_preparation_clustering_FINAL.zip untuk digunakan pada tahap pemodelan berikutnya. 
 
 ---
 
@@ -506,39 +580,76 @@ Dataset BPS dan Dinkes Jawa Timur (2018–2025) belum memiliki label kategori ba
 
 #### 6.1.3 Implementasi (Ringkas)  **[M]**
 ```
-baseline_params = {
-    "n_clusters": OPTIMAL_K,
+BASELINE_PARAMS = {
     "init": "k-means++",
     "n_init": 10,
     "max_iter": 300,
-    "tol": 1e-4,
-    "random_state": 42
+    "random_state": 42,
+    "algorithm": "lloyd"
 }
 
-kmeans_baseline = KMeans(**baseline_params)
-kmeans_baseline.fit(X_train_robust)
+K_CANDIDATES = [2, 3, 4, 5, 6]
 
-train_cluster_labels = kmeans_baseline.labels_
-val_cluster_labels = kmeans_baseline.predict(X_val_robust)
+models = {}
+
+for k in K_CANDIDATES:
+    model = KMeans(
+        n_clusters=k,
+        **BASELINE_PARAMS
+    )
+
+    model.fit(X_train)
+
+    models[k] = model
+
+    train_labels = model.predict(X_train)
+    val_labels = model.predict(X_val)
 ```
 
 #### 6.1.4 Optimization: Objective, Hyperparameter & Regularisasi  **[O]**
 
-**Objective/loss yang dioptimalkan:** Meminimalkan total jarak kuadrat dari setiap titik data ke titik pusat klasternya: $$J = \sum_{k=1}^{K} \sum_{x_i \in C_k} \Vert{}x_i - \mu_k\Vert{}^2$$ 
-**Parameter yang digunakan:**
-```
-- n_clusters: 3 (hasil analisis Elbow Method & domain 3 tingkat kecukupan)
+Objective/loss yang dioptimalkan:
 
-- init: 'k-means++' (inisialisasi centroid cerdas agar terhindar dari local optima)
+K-Means menggunakan fungsi objektif Within-Cluster Sum of Squares (WCSS) atau Inertia, yaitu meminimalkan jumlah kuadrat jarak antara setiap observasi dengan centroid cluster tempat observasi tersebut berada.
 
-- n_init: 10 (mengulang inisialisasi 10 kali untuk memilih inertia terendah)
+Secara matematis, fungsi objektif K-Means dirumuskan sebagai berikut:
 
-- max_iter: 300 (konvergen pada iterasi ke-9)
+$$
+J = \sum_{j=1}^{K}\sum_{x_i \in C_j}
+|x_i-\mu_j|_2^2
+$$
 
-- tol: 0.0001
+Keterangan:
 
-- random_state: 42
-```
+(K): jumlah cluster.
+
+(C_j): kumpulan observasi pada cluster ke-j.
+
+(x_i): observasi ke-i.
+
+(\mu_j): centroid cluster ke-j.
+
+(|x_i-\mu_j|_2^2): kuadrat jarak Euclidean antara observasi dan centroid.
+
+Parameter yang digunakan:
+
+n_clusters: 2, 3, 4, 5, dan 6 sebagai kandidat jumlah cluster yang diuji.
+
+init: k-means++, digunakan untuk membantu menentukan posisi centroid awal secara lebih terstruktur.
+
+n_init: 10, yaitu jumlah pengulangan inisialisasi centroid untuk memperoleh hasil dengan inertia terbaik.
+
+max_iter: 300, sebagai batas maksimum iterasi dalam setiap proses pelatihan.
+
+algorithm: lloyd, yaitu algoritma standar untuk proses pembaruan centroid dan assignment cluster.
+
+random_state: 42, untuk menjaga reproduktibilitas hasil eksperimen.
+
+Strategi optimasi dan pemilihan model:
+
+Pengujian dilakukan dengan membandingkan lima kandidat jumlah cluster menggunakan tiga metrik evaluasi internal, yaitu Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index. Pemilihan kandidat tidak hanya mempertimbangkan nilai metrik, tetapi juga distribusi anggota cluster dan keterwakilan masing-masing cluster pada data validation.
+
+Selain itu, standardisasi fitur dilakukan sebelumnya menggunakan StandardScaler yang di-fit hanya pada data training di tahap Data Preparation. Dengan demikian, proses optimasi K-Means menggunakan data yang telah berada pada skala yang sebanding tanpa melakukan standardisasi ulang.
 
 #### 6.1.5 Hasil Awal  **[O → P]**
 
@@ -552,39 +663,80 @@ Model ini menghasilkan tiga kelompok wilayah, yaitu Klaster 0 yang didominasi ko
 
 #### 6.2.1 Deskripsi Model  **[M]**
 
-**Nama Model:** [Nama model, misal: Random Forest / XGBoost]  
+**Nama Model:** Gaussian Mixture Model (GMM)  
 **Teori Singkat:**  
-[Jelaskan bagaimana algoritma ini bekerja]
+Gaussian Mixture Model (GMM) merupakan metode *probabilistic clustering* yang memodelkan distribusi data sebagai gabungan (campuran) dari $K$ komponen distribusi normal multivariat (Gaussian). Setiap komponen Gaussian ke-$k$ merepresentasikan satu klaster dan dicirikan oleh tiga parameter utama, yaitu bobot campuran (*mixture weight*) $\pi_k$, vektor rata-rata (*mean*) $\mu_k$ sebagai pusat distribusi, serta matriks kovariansi (*covariance*) $\Sigma_k$ yang mengatur bentuk, orientasi, dan penyebaran klaster. Estimasi parameter dilakukan secara iteratif melalui algoritma *Expectation-Maximization* (EM): pada tahap *Expectation* (E-step) dihitung probabilitas posterior (*responsibility*) setiap observasi terhadap masing-masing komponen, sedangkan pada tahap *Maximization* (M-step) parameter $\pi_k$, $\mu_k$, dan $\Sigma_k$ diperbarui untuk memaksimalkan nilai *log-likelihood* hingga mencapai kondisi konvergen.  
 
 **Alasan Pemilihan:**  
-[Mengapa memilih model ini?]
+Dataset fasilitas dan tenaga kesehatan kabupaten/kota di Provinsi Jawa Timur (2018–2025) terdiri atas sembilan fitur numerik kontinu tanpa label kelas baku, sehingga pendekatan *unsupervised clustering* tetap menjadi pilihan utama. GMM dipilih sebagai model *advanced* untuk melengkapi *baseline* K-Means karena K-Means hanya mengandalkan jarak Euclidean dan *hard assignment* ke titik pusat (centroid), sedangkan GMM menghasilkan probabilitas keanggotaan (*soft assignment*) serta mampu memodelkan klaster dengan ukuran, orientasi, dan variasi korelasi antarfitur yang berbeda melalui matriks kovariansi penuh (`covariance_type="full"`).
 
 **Keunggulan:**
-- [Sebutkan keunggulan]
+- Menghasilkan probabilitas keanggotaan untuk setiap komponen klaster (*soft assignment*), sehingga tingkat kepastian atau tumpang tindih pengelompokan antarwilayah dapat diukur secara kuantitatif.
+- Fleksibel dalam merepresentasikan bentuk klaster non-sferis (elips) dengan orientasi dan sebaran yang berbeda-beda antar-klaster melalui matriks kovariansi penuh (`full`).
+- Mampu menangkap struktur korelasi antarfitur di dalam masing-masing klaster.
+- Berbasis fungsi *log-likelihood*, sehingga menyediakan kriteria informasi berbasis kompleksitas model seperti *Akaike Information Criterion* (AIC) dan *Bayesian Information Criterion* (BIC) sebagai informasi pendukung evaluasi.
 
 **Kelemahan:**
-- [Sebutkan kelemahan]
+- Jumlah komponen ($K$) tetap harus ditentukan di awal eksperimen.
+- Sensitif terhadap inisialisasi parameter awal dan berpotensi terjebak pada titik optimum lokal.
+- Pada ukuran sampel pelatihan yang relatif terbatas (208 observasi pada 9 fitur), estimasi matriks kovariansi penuh membutuhkan parameter yang banyak sehingga rentan mengalami matriks kovariansi singular (*ill-conditioned*) atau *overfitting* jika tidak dikendalikan dengan regularisasi (`reg_covar`).
+- Asumsi bahwa data mengikuti campuran distribusi Gaussian tidak selalu sepenuhnya mencerminkan distribusi empiris data wilayah.
+
+---
 
 #### 6.2.2 Hypothesis Space & Inductive Bias  **[M]**
 
-- **Model family / arsitektur:** [misal: ensemble pohon keputusan]
-- **Hypothesis space:** [fungsi non-linear piecewise, interaksi fitur otomatis, dll.]
-- **Inductive bias / asumsi:** [misal: data tabular dengan struktur ambang/threshold]
-- **Perbandingan dengan baseline:** [apa yang bisa dipelajari model ini yang tidak bisa baseline?]
+- **Model family / arsitektur:** *Probabilistic Generative Clustering* / *Finite Mixture Model* (model campuran distribusi Gaussian multivariat yang diestimasi dengan algoritma EM).
+- **Hypothesis space:** Himpunan seluruh fungsi kepadatan probabilitas campuran $p(x) = \sum_{k=1}^{K} \pi_k \mathcal{N}(x \mid \mu_k, \Sigma_k)$ pada ruang fitur berdimensi 9, yang diparameterisasi oleh kombinasi bobot campuran ($\pi_k \geq 0, \sum_{k=1}^{K} \pi_k = 1$), vektor mean ($\mu_k \in \mathbb{R}^9$), dan matriks kovariansi simetris definit positif ($\Sigma_k \in \mathbb{R}^{9 \times 9}$) dengan batas keputusan kuadratik antar-klaster.
+- **Inductive bias / asumsi:** Mengasumsikan bahwa observasi wilayah-tahun dibangkitkan dari campuran $K$ sub-populasi berdistribusi Gaussian, setiap klaster dapat diwakili oleh satu komponen Gaussian dengan kepadatan probabilitas tertentu, dan dengan konfigurasi `covariance_type="full"` setiap klaster diasumsikan memiliki bentuk elipsoidal serta struktur korelasi antarfitur yang independen satu sama lain.
+- **Perbandingan dengan baseline:**
+
+| Aspek | Model 1: K-Means (Baseline) | Model 2: GMM (Advanced) |
+|---|---|---|
+| **Dasar pengelompokan** | Jarak Euclidean ke centroid | Kepadatan probabilitas distribusi Gaussian |
+| **Jenis assignment** | *Hard assignment* (label tunggal mutlak) | *Soft assignment* (probabilitas posterior tiap komponen) |
+| **Representasi klaster** | Vektor titik pusat (centroid) | Bobot campuran ($\pi_k$), vektor mean ($\mu_k$), dan matriks kovariansi ($\Sigma_k$) |
+| **Asumsi bentuk klaster** | Bulat/sferis dengan ukuran dan varians seragam | Elips dengan ukuran, orientasi, dan korelasi antarfitur yang bervariasi (`full`) |
+| **Fungsi objektif** | Meminimalkan *Within-Cluster Sum of Squares* (WCSS / Inertia) | Memaksimalkan *Log-Likelihood* campuran Gaussian |
+| **Informasi tambahan** | Tidak mengukur ketidakpastian batas klaster | Menyediakan probabilitas keanggotaan, *entropy*, AIC, dan BIC |
+
+Melalui perbedaan tersebut, GMM mampu mempelajari korelasi internal antarindikator kesehatan pada tiap kelompok wilayah (misalnya keterkaitan antara kepadatan fasilitas fisik dan rasio tenaga medis) serta mengidentifikasi observasi wilayah-tahun yang berada di area transisi antar-klaster, sesuatu yang tidak dapat ditangkap oleh batas linear kaku pada K-Means.
+
+---
 
 #### 6.2.3 Implementasi (Ringkas)  **[M]**
-```python
-# Contoh kode
-from sklearn.ensemble import RandomForestClassifier
 
-model_advanced = RandomForestClassifier(
-    n_estimators=100,
-    max_depth=10,
-    random_state=42
-)
-model_advanced.fit(X_train, y_train)
-y_pred_advanced = model_advanced.predict(X_test)
+```python
+from sklearn.mixture import GaussianMixture
+
+K_CANDIDATES = [2, 3, 4, 5, 6]
+
+GMM_PARAMS = {
+    "covariance_type": "full",
+    "reg_covar": 1e-3,
+    "n_init": 5,
+    "max_iter": 500,
+    "tol": 1e-3,
+    "random_state": 42,
+    "init_params": "kmeans",
+}
+
+models = {}
+labels_train_by_k, labels_val_by_k = {}, {}
+prob_train_by_k, prob_val_by_k = {}, {}
+
+for k in K_CANDIDATES:
+    model = GaussianMixture(n_components=k, **GMM_PARAMS)
+    model.fit(X_train)
+
+    models[k] = model
+    labels_train_by_k[k] = model.predict(X_train)
+    labels_val_by_k[k] = model.predict(X_val)
+    prob_train_by_k[k] = model.predict_proba(X_train)
+    prob_val_by_k[k] = model.predict_proba(X_val)
 ```
+
+---
 
 #### 6.2.4 Optimization: Hyperparameter Tuning  **[O]**
 
