@@ -556,30 +556,36 @@ Hasil akhir proses data preparation, termasuk dataset bersih, fitur clustering, 
 
 ---
 
-## 6. MODELING  **[M + O]**
-
-> Setiap model (6.1, 6.2, 6.3) dijelaskan dalam dua fase: **Model Design [M]** (sub-bagian .1–.3) dan **Optimization [O]** (sub-bagian .4–.6).
-
 ### 6.1 Model 1 — Baseline Model
 
-#### 6.1.1 Deskripsi Model  **[M]**
+#### 6.1.1 Deskripsi Model [M]
 
-**Nama Model:** K-Means Clustering  
-**Teori Singkat:**  
-K-Means membagi data ke dalam K kelompok (cluster) dengan menentukan K titik pusat (centroid), lalu memasukkan setiap observasi ke kelompok dengan jarak Euclidean terdekat terhadap centroid-nya. Posisi centroid diperbarui secara berulang dari nilai rata-rata anggotanya hingga konvergen.  
+**Nama Model:** K-Means Clustering
 
-**Alasan Pemilihan:**  
-Dataset BPS dan Dinkes Jawa Timur (2018–2025) belum memiliki label kategori baku lintas indikator, sehingga unsupervised clustering menjadi pendekatan paling tepat. K-Means dipilih sebagai baseline karena cepat, sederhana, dan titik pusatnya mudah dibaca untuk memetakan tingkat kecukupan fasilitas kesehatan wilayah.
+**Teori Singkat:**
 
-#### 6.1.2 Hypothesis Space & Inductive Bias  **[M]**
+K-Means merupakan algoritma *unsupervised learning* yang digunakan untuk mengelompokkan data ke dalam sejumlah K cluster berdasarkan kemiripan karakteristik antarobservasi. Algoritma ini bekerja dengan menentukan K titik pusat kelompok (*centroid*), kemudian mengalokasikan setiap observasi ke cluster dengan centroid terdekat berdasarkan jarak Euclidean. Selanjutnya, posisi centroid diperbarui berdasarkan rata-rata anggota masing-masing cluster. Proses tersebut dilakukan secara iteratif hingga perubahan posisi centroid relatif stabil atau mencapai batas iterasi yang ditentukan.
 
-- **Model family / arsitektur:** Centroid-based Partitioning Clustering (pengelompokan berbasis titik pusat).
-- **Hypothesis space:** Pembagian ruang fitur berdimensi 19 menjadi K kelompok berdasarkan jarak terdekat ke masing-masing centroid, dengan batas pemisah berupa garis lurus (hyperplane).
-- **Inductive bias / asumsi:** Mengasumsikan setiap klaster berbentuk bulat dengan ukuran dan tingkat penyebaran data yang relatif sama di sekitar centroid-nya.
-- **Implikasi terhadap dataset Anda:** Cocok sebagai tolak ukur awal pada 19 fitur numerik kontinu yang sudah diskalakan dengan RobustScaler, namun kurang fleksibel jika bentuk klaster antar kabupaten dan kota memanjang atau memiliki kepadatan berbeda.
+**Alasan Pemilihan:**
 
-#### 6.1.3 Implementasi (Ringkas)  **[M]**
-```
+Dataset fasilitas kesehatan kabupaten/kota di Provinsi Jawa Timur periode 2018–2025 tidak memiliki label kategori baku yang dapat digunakan sebagai target klasifikasi. Oleh karena itu, pendekatan *unsupervised learning* digunakan untuk mengidentifikasi pola pengelompokan berdasarkan karakteristik indikator fasilitas dan tenaga kesehatan.
+
+K-Means dipilih sebagai model baseline karena memiliki mekanisme pengelompokan yang relatif sederhana, proses komputasi yang efisien, serta hasil yang dapat diinterpretasikan melalui karakteristik centroid setiap cluster. Model ini digunakan sebagai tolok ukur awal untuk mengetahui struktur pengelompokan wilayah berdasarkan sembilan fitur yang telah melalui tahap *feature engineering* dan standardisasi.
+
+#### 6.1.2 Hypothesis Space & Inductive Bias [M]
+
+- **Model family / arsitektur:** *Centroid-based Partitioning Clustering*, yaitu metode pengelompokan yang membagi ruang fitur berdasarkan kedekatan observasi terhadap titik pusat cluster.
+- **Hypothesis space:** Himpunan kemungkinan pembagian ruang fitur berdimensi 9 menjadi K kelompok berdasarkan jarak Euclidean terdekat terhadap masing-masing centroid. Batas keputusan antarcluster terbentuk berdasarkan kedekatan jarak terhadap centroid.
+- **Inductive bias / asumsi:** K-Means mengasumsikan bahwa cluster cenderung memiliki bentuk relatif sferis, dengan ukuran dan tingkat penyebaran yang relatif serupa. Algoritma ini juga mengasumsikan bahwa kedekatan jarak Euclidean dapat digunakan untuk merepresentasikan kemiripan karakteristik antarobservasi.
+- **Implikasi terhadap dataset:** K-Means digunakan sebagai model baseline untuk mengelompokkan observasi kabupaten/kota berdasarkan sembilan indikator rasio dan kepadatan fasilitas kesehatan yang telah distandardisasi menggunakan StandardScaler. Meskipun efisien dan mudah diinterpretasikan, K-Means memiliki keterbatasan dalam merepresentasikan cluster dengan bentuk, ukuran, atau tingkat kepadatan yang sangat berbeda.
+
+#### 6.1.3 Implementasi Model (Ringkas) [M]
+
+Implementasi K-Means dilakukan dengan menguji lima kandidat jumlah cluster, yaitu K=2, K=3, K=4, K=5, dan K=6. Setiap model dilatih menggunakan data training, kemudian digunakan untuk memprediksi keanggotaan cluster pada data training dan validation.
+
+Konfigurasi parameter yang digunakan adalah sebagai berikut:
+
+```python
 BASELINE_PARAMS = {
     "init": "k-means++",
     "n_init": 10,
@@ -606,58 +612,87 @@ for k in K_CANDIDATES:
     val_labels = model.predict(X_val)
 ```
 
-#### 6.1.4 Optimization: Objective, Hyperparameter & Regularisasi  **[O]**
+Proses pelatihan hanya menggunakan data training yang terdiri atas 208 observasi dari 26 kabupaten/kota. Sementara itu, data validation yang terdiri atas 48 observasi dari 6 kabupaten/kota digunakan untuk mengevaluasi kemampuan model dalam mengelompokkan data yang tidak digunakan selama proses pelatihan. Data test tidak dilibatkan dalam tahap perancangan dan pemilihan model.
 
-Objective/loss yang dioptimalkan:
+#### 6.1.4 Optimization: Objective, Hyperparameter, dan Regularisasi [O]
 
-K-Means menggunakan fungsi objektif Within-Cluster Sum of Squares (WCSS) atau Inertia, yaitu meminimalkan jumlah kuadrat jarak antara setiap observasi dengan centroid cluster tempat observasi tersebut berada.
+**Objective Function**
+
+K-Means menggunakan fungsi objektif *Within-Cluster Sum of Squares* (WCSS), yang juga dikenal sebagai *Inertia*. Fungsi objektif tersebut bertujuan meminimalkan jumlah kuadrat jarak antara setiap observasi dengan centroid dari cluster tempat observasi tersebut dialokasikan.
 
 Secara matematis, fungsi objektif K-Means dirumuskan sebagai berikut:
 
-$$
+\[
 J = \sum_{j=1}^{K}\sum_{x_i \in C_j}
-|x_i-\mu_j|_2^2
-$$
+\|x_i-\mu_j\|_2^2
+\]
 
 Keterangan:
 
-(K): jumlah cluster.
+- \(K\): jumlah cluster.
+- \(C_j\): kumpulan observasi pada cluster ke-j.
+- \(x_i\): observasi ke-i.
+- \(\mu_j\): centroid cluster ke-j.
+- \(\|x_i-\mu_j\|_2^2\): kuadrat jarak Euclidean antara observasi dan centroid.
 
-(C_j): kumpulan observasi pada cluster ke-j.
+**Hyperparameter yang Digunakan**
 
-(x_i): observasi ke-i.
+Parameter K-Means yang digunakan dalam eksperimen adalah:
 
-(\mu_j): centroid cluster ke-j.
+- `n_clusters`: 2, 3, 4, 5, dan 6 sebagai kandidat jumlah cluster yang diuji.
+- `init`: `k-means++`, digunakan untuk menentukan centroid awal dengan strategi inisialisasi yang membantu menghasilkan pengelompokan yang lebih baik.
+- `n_init`: 10, yaitu jumlah pengulangan proses inisialisasi centroid. Model akan memilih hasil dengan nilai inertia terbaik.
+- `max_iter`: 300, sebagai batas maksimum iterasi dalam setiap proses pelatihan.
+- `algorithm`: `lloyd`, yaitu algoritma yang digunakan dalam proses pembaruan centroid dan penentuan keanggotaan cluster.
+- `random_state`: 42, untuk menjaga reproduktibilitas hasil eksperimen.
 
-(|x_i-\mu_j|_2^2): kuadrat jarak Euclidean antara observasi dan centroid.
+**Strategi Optimasi dan Pemilihan Model**
 
-Parameter yang digunakan:
+Pengujian dilakukan dengan membandingkan lima kandidat jumlah cluster menggunakan tiga metrik evaluasi internal, yaitu:
 
-n_clusters: 2, 3, 4, 5, dan 6 sebagai kandidat jumlah cluster yang diuji.
+1. **Silhouette Score**, untuk mengukur tingkat kedekatan suatu observasi terhadap cluster-nya dibandingkan dengan cluster lain. Nilai yang lebih tinggi menunjukkan pemisahan cluster yang lebih baik.
+2. **Davies-Bouldin Index (DBI)**, untuk mengukur kesamaan antarcluster berdasarkan penyebaran dan jarak antarpusat cluster. Nilai yang lebih rendah menunjukkan kualitas pemisahan cluster yang lebih baik.
+3. **Calinski-Harabasz Index (CHI)**, untuk mengukur perbandingan variasi antarcluster terhadap variasi di dalam cluster. Nilai yang lebih tinggi menunjukkan struktur cluster yang lebih terpisah.
 
-init: k-means++, digunakan untuk membantu menentukan posisi centroid awal secara lebih terstruktur.
+Pemilihan jumlah cluster tidak hanya didasarkan pada nilai ketiga metrik tersebut, tetapi juga mempertimbangkan distribusi anggota cluster, karakteristik setiap kelompok, serta konsistensi hasil antara data training dan validation.
 
-n_init: 10, yaitu jumlah pengulangan inisialisasi centroid untuk memperoleh hasil dengan inertia terbaik.
+Standardisasi fitur telah dilakukan pada tahap Data Preparation menggunakan StandardScaler yang di-fit hanya pada data training. Dengan demikian, seluruh kandidat model menggunakan data dengan skala yang sebanding tanpa melakukan standardisasi ulang pada tahap pemodelan.
 
-max_iter: 300, sebagai batas maksimum iterasi dalam setiap proses pelatihan.
+**Regularisasi**
 
-algorithm: lloyd, yaitu algoritma standar untuk proses pembaruan centroid dan assignment cluster.
+K-Means tidak menerapkan regularisasi eksplisit seperti model yang memiliki parameter penalti atau pengendali kompleksitas tertentu. Pengendalian kompleksitas dalam eksperimen ini dilakukan melalui pengujian beberapa kandidat jumlah cluster (K=2 hingga K=6), serta evaluasi hasil pengelompokan pada data training dan validation.
 
-random_state: 42, untuk menjaga reproduktibilitas hasil eksperimen.
+#### 6.1.5 Hasil Awal [O → P]
 
-Strategi optimasi dan pemilihan model:
+Pengujian awal Model 1 Baseline K-Means dilakukan terhadap lima kandidat jumlah cluster, yaitu K=2, K=3, K=4, K=5, dan K=6. Evaluasi dilakukan menggunakan data validation yang terdiri atas 48 observasi dari 6 kabupaten/kota.
 
-Pengujian dilakukan dengan membandingkan lima kandidat jumlah cluster menggunakan tiga metrik evaluasi internal, yaitu Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index. Pemilihan kandidat tidak hanya mempertimbangkan nilai metrik, tetapi juga distribusi anggota cluster dan keterwakilan masing-masing cluster pada data validation.
+**Tabel 6.x Hasil Evaluasi K-Means pada Validation Set**
 
-Selain itu, standardisasi fitur dilakukan sebelumnya menggunakan StandardScaler yang di-fit hanya pada data training di tahap Data Preparation. Dengan demikian, proses optimasi K-Means menggunakan data yang telah berada pada skala yang sebanding tanpa melakukan standardisasi ulang.
+| Jumlah Cluster (K) | Silhouette Score | Davies-Bouldin Index | Calinski-Harabasz Index |
+|---:|---:|---:|---:|
+| 2 | 0,7716 | 0,3865 | 177,1833 |
+| 3 | 0,7716 | 0,3865 | 177,1833 |
+| 4 | 0,7716 | 0,3865 | 177,1833 |
+| 5 | 0,3148 | 0,9014 | 120,5646 |
+| 6 | 0,3581 | 0,8969 | 127,3114 |
 
-#### 6.1.5 Hasil Awal  **[O → P]**
+Berdasarkan hasil evaluasi tersebut, kandidat K=2, K=3, dan K=4 menghasilkan nilai ketiga metrik yang identik pada data validation. Ketiga kandidat tersebut juga menghasilkan dua cluster yang terisi pada validation set, dengan distribusi anggota masing-masing sebanyak 40 dan 8 observasi. Kondisi ini menunjukkan bahwa penambahan jumlah cluster hingga K=3 dan K=4 belum menghasilkan pemisahan tambahan yang teridentifikasi pada data validation.
 
-Berdasarkan pengujian pada Validation Set (46 sampel), Model 1 Baseline K-Means (K=3) memperoleh Silhouette Score sebesar 0,6199, DBI sebesar 0,7444, dan CHI sebesar 51,2309. Hasil ini menunjukkan kualitas klaster yang cukup baik, dengan nilai Silhouette pada Training Set sebesar 0,6549 dan DBI sebesar 0,7011.
+Sementara itu, kandidat K=5 dan K=6 menunjukkan penurunan kualitas pengelompokan berdasarkan nilai Silhouette Score serta peningkatan nilai Davies-Bouldin Index. Hal tersebut mengindikasikan bahwa penambahan jumlah cluster pada kedua kandidat tersebut belum menghasilkan struktur pemisahan cluster yang lebih baik pada data validation.
 
-Model ini menghasilkan tiga kelompok wilayah, yaitu Klaster 0 yang didominasi kota metropolitan seperti Surabaya, Klaster 2 yang terdiri atas kota-kota menengah dengan rasio fasilitas tinggi seperti Malang, Kediri, Madiun, dan Blitar, serta Klaster 1 yang mencakup sebagian besar kabupaten dengan rasio fasilitas per kapita lebih rendah.
+**Analisis Awal Generalisasi**
 
----
+Selain mengevaluasi kualitas cluster pada validation set, dilakukan pula pemeriksaan terhadap perbedaan hasil pengelompokan antara data training dan validation. Pemeriksaan ini bertujuan mengetahui apakah struktur cluster yang dipelajari model pada data training dapat diterapkan secara konsisten terhadap data yang belum digunakan dalam pelatihan.
+
+Hasil Silhouette Score pada data training menunjukkan nilai 0,6190 untuk K=2, 0,4886 untuk K=3, 0,5124 untuk K=4, 0,3373 untuk K=5, dan 0,3440 untuk K=6. Sementara itu, perbandingan rata-rata kuadrat jarak observasi terhadap centroid terdekat pada validation dan training menghasilkan rasio masing-masing sebesar 1,9055; 2,1827; 2,7655; 3,1220; dan 3,7005 untuk K=2 hingga K=6.
+
+Hasil tersebut menunjukkan adanya perbedaan karakteristik jarak observasi terhadap centroid antara data training dan validation. Rasio yang semakin besar pada kandidat dengan jumlah cluster lebih tinggi menjadi indikasi bahwa hasil pengelompokan pada kandidat tersebut perlu diperiksa lebih lanjut. Namun, rasio tersebut tidak dapat digunakan sebagai satu-satunya dasar untuk menyimpulkan terjadinya overfitting pada model clustering.
+
+**Kesimpulan Hasil Awal**
+
+Berdasarkan hasil evaluasi sementara, K=2 menjadi kandidat awal yang paling menjanjikan untuk Model 1 Baseline K-Means. Pertimbangan tersebut didasarkan pada nilai Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index yang baik pada validation set, serta penggunaan jumlah cluster yang lebih sederhana dibandingkan K=3 dan K=4 yang menghasilkan metrik identik.
+
+Meskipun demikian, K=2 belum ditetapkan sebagai konfigurasi final. Pemilihan model masih perlu mempertimbangkan visualisasi PCA, profil karakteristik setiap cluster, distribusi anggota cluster, serta hasil perbandingan dengan model advanced pada tahap evaluasi berikutnya.
 
 ### 6.2 Model 2 — ML / Advanced Model
 
