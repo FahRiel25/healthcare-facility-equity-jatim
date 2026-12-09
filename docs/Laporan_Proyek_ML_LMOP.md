@@ -556,36 +556,30 @@ Hasil akhir proses data preparation, termasuk dataset bersih, fitur clustering, 
 
 ---
 
+## 6. MODELING  **[M + O]**
+
+> Setiap model (6.1, 6.2, 6.3) dijelaskan dalam dua fase: **Model Design [M]** (sub-bagian .1–.3) dan **Optimization [O]** (sub-bagian .4–.6).
+
 ### 6.1 Model 1 — Baseline Model
 
-#### 6.1.1 Deskripsi Model [M]
+#### 6.1.1 Deskripsi Model  **[M]**
 
-**Nama Model:** K-Means Clustering
+**Nama Model:** K-Means Clustering  
+**Teori Singkat:**  
+K-Means membagi data ke dalam K kelompok (cluster) dengan menentukan K titik pusat (centroid), lalu memasukkan setiap observasi ke kelompok dengan jarak Euclidean terdekat terhadap centroid-nya. Posisi centroid diperbarui secara berulang dari nilai rata-rata anggotanya hingga konvergen.  
 
-**Teori Singkat:**
+**Alasan Pemilihan:**  
+Dataset BPS dan Dinkes Jawa Timur (2018–2025) belum memiliki label kategori baku lintas indikator, sehingga unsupervised clustering menjadi pendekatan paling tepat. K-Means dipilih sebagai baseline karena cepat, sederhana, dan titik pusatnya mudah dibaca untuk memetakan tingkat kecukupan fasilitas kesehatan wilayah.
 
-K-Means merupakan algoritma *unsupervised learning* yang digunakan untuk mengelompokkan data ke dalam sejumlah K cluster berdasarkan kemiripan karakteristik antarobservasi. Algoritma ini bekerja dengan menentukan K titik pusat kelompok (*centroid*), kemudian mengalokasikan setiap observasi ke cluster dengan centroid terdekat berdasarkan jarak Euclidean. Selanjutnya, posisi centroid diperbarui berdasarkan rata-rata anggota masing-masing cluster. Proses tersebut dilakukan secara iteratif hingga perubahan posisi centroid relatif stabil atau mencapai batas iterasi yang ditentukan.
+#### 6.1.2 Hypothesis Space & Inductive Bias  **[M]**
 
-**Alasan Pemilihan:**
+- **Model family / arsitektur:** Centroid-based Partitioning Clustering (pengelompokan berbasis titik pusat).
+- **Hypothesis space:** Pembagian ruang fitur berdimensi 19 menjadi K kelompok berdasarkan jarak terdekat ke masing-masing centroid, dengan batas pemisah berupa garis lurus (hyperplane).
+- **Inductive bias / asumsi:** Mengasumsikan setiap klaster berbentuk bulat dengan ukuran dan tingkat penyebaran data yang relatif sama di sekitar centroid-nya.
+- **Implikasi terhadap dataset Anda:** Cocok sebagai tolak ukur awal pada 19 fitur numerik kontinu yang sudah diskalakan dengan RobustScaler, namun kurang fleksibel jika bentuk klaster antar kabupaten dan kota memanjang atau memiliki kepadatan berbeda.
 
-Dataset fasilitas kesehatan kabupaten/kota di Provinsi Jawa Timur periode 2018–2025 tidak memiliki label kategori baku yang dapat digunakan sebagai target klasifikasi. Oleh karena itu, pendekatan *unsupervised learning* digunakan untuk mengidentifikasi pola pengelompokan berdasarkan karakteristik indikator fasilitas dan tenaga kesehatan.
-
-K-Means dipilih sebagai model baseline karena memiliki mekanisme pengelompokan yang relatif sederhana, proses komputasi yang efisien, serta hasil yang dapat diinterpretasikan melalui karakteristik centroid setiap cluster. Model ini digunakan sebagai tolok ukur awal untuk mengetahui struktur pengelompokan wilayah berdasarkan sembilan fitur yang telah melalui tahap *feature engineering* dan standardisasi.
-
-#### 6.1.2 Hypothesis Space & Inductive Bias [M]
-
-- **Model family / arsitektur:** *Centroid-based Partitioning Clustering*, yaitu metode pengelompokan yang membagi ruang fitur berdasarkan kedekatan observasi terhadap titik pusat cluster.
-- **Hypothesis space:** Himpunan kemungkinan pembagian ruang fitur berdimensi 9 menjadi K kelompok berdasarkan jarak Euclidean terdekat terhadap masing-masing centroid. Batas keputusan antarcluster terbentuk berdasarkan kedekatan jarak terhadap centroid.
-- **Inductive bias / asumsi:** K-Means mengasumsikan bahwa cluster cenderung memiliki bentuk relatif sferis, dengan ukuran dan tingkat penyebaran yang relatif serupa. Algoritma ini juga mengasumsikan bahwa kedekatan jarak Euclidean dapat digunakan untuk merepresentasikan kemiripan karakteristik antarobservasi.
-- **Implikasi terhadap dataset:** K-Means digunakan sebagai model baseline untuk mengelompokkan observasi kabupaten/kota berdasarkan sembilan indikator rasio dan kepadatan fasilitas kesehatan yang telah distandardisasi menggunakan StandardScaler. Meskipun efisien dan mudah diinterpretasikan, K-Means memiliki keterbatasan dalam merepresentasikan cluster dengan bentuk, ukuran, atau tingkat kepadatan yang sangat berbeda.
-
-#### 6.1.3 Implementasi Model (Ringkas) [M]
-
-Implementasi K-Means dilakukan dengan menguji lima kandidat jumlah cluster, yaitu K=2, K=3, K=4, K=5, dan K=6. Setiap model dilatih menggunakan data training, kemudian digunakan untuk memprediksi keanggotaan cluster pada data training dan validation.
-
-Konfigurasi parameter yang digunakan adalah sebagai berikut:
-
-```python
+#### 6.1.3 Implementasi (Ringkas)  **[M]**
+```
 BASELINE_PARAMS = {
     "init": "k-means++",
     "n_init": 10,
@@ -612,87 +606,58 @@ for k in K_CANDIDATES:
     val_labels = model.predict(X_val)
 ```
 
-Proses pelatihan hanya menggunakan data training yang terdiri atas 208 observasi dari 26 kabupaten/kota. Sementara itu, data validation yang terdiri atas 48 observasi dari 6 kabupaten/kota digunakan untuk mengevaluasi kemampuan model dalam mengelompokkan data yang tidak digunakan selama proses pelatihan. Data test tidak dilibatkan dalam tahap perancangan dan pemilihan model.
+#### 6.1.4 Optimization: Objective, Hyperparameter & Regularisasi  **[O]**
 
-#### 6.1.4 Optimization: Objective, Hyperparameter, dan Regularisasi [O]
+Objective/loss yang dioptimalkan:
 
-**Objective Function**
-
-K-Means menggunakan fungsi objektif *Within-Cluster Sum of Squares* (WCSS), yang juga dikenal sebagai *Inertia*. Fungsi objektif tersebut bertujuan meminimalkan jumlah kuadrat jarak antara setiap observasi dengan centroid dari cluster tempat observasi tersebut dialokasikan.
+K-Means menggunakan fungsi objektif Within-Cluster Sum of Squares (WCSS) atau Inertia, yaitu meminimalkan jumlah kuadrat jarak antara setiap observasi dengan centroid cluster tempat observasi tersebut berada.
 
 Secara matematis, fungsi objektif K-Means dirumuskan sebagai berikut:
 
-\[
+$$
 J = \sum_{j=1}^{K}\sum_{x_i \in C_j}
-\|x_i-\mu_j\|_2^2
-\]
+|x_i-\mu_j|_2^2
+$$
 
 Keterangan:
 
-- \(K\): jumlah cluster.
-- \(C_j\): kumpulan observasi pada cluster ke-j.
-- \(x_i\): observasi ke-i.
-- \(\mu_j\): centroid cluster ke-j.
-- \(\|x_i-\mu_j\|_2^2\): kuadrat jarak Euclidean antara observasi dan centroid.
+(K): jumlah cluster.
 
-**Hyperparameter yang Digunakan**
+(C_j): kumpulan observasi pada cluster ke-j.
 
-Parameter K-Means yang digunakan dalam eksperimen adalah:
+(x_i): observasi ke-i.
 
-- `n_clusters`: 2, 3, 4, 5, dan 6 sebagai kandidat jumlah cluster yang diuji.
-- `init`: `k-means++`, digunakan untuk menentukan centroid awal dengan strategi inisialisasi yang membantu menghasilkan pengelompokan yang lebih baik.
-- `n_init`: 10, yaitu jumlah pengulangan proses inisialisasi centroid. Model akan memilih hasil dengan nilai inertia terbaik.
-- `max_iter`: 300, sebagai batas maksimum iterasi dalam setiap proses pelatihan.
-- `algorithm`: `lloyd`, yaitu algoritma yang digunakan dalam proses pembaruan centroid dan penentuan keanggotaan cluster.
-- `random_state`: 42, untuk menjaga reproduktibilitas hasil eksperimen.
+(\mu_j): centroid cluster ke-j.
 
-**Strategi Optimasi dan Pemilihan Model**
+(|x_i-\mu_j|_2^2): kuadrat jarak Euclidean antara observasi dan centroid.
 
-Pengujian dilakukan dengan membandingkan lima kandidat jumlah cluster menggunakan tiga metrik evaluasi internal, yaitu:
+Parameter yang digunakan:
 
-1. **Silhouette Score**, untuk mengukur tingkat kedekatan suatu observasi terhadap cluster-nya dibandingkan dengan cluster lain. Nilai yang lebih tinggi menunjukkan pemisahan cluster yang lebih baik.
-2. **Davies-Bouldin Index (DBI)**, untuk mengukur kesamaan antarcluster berdasarkan penyebaran dan jarak antarpusat cluster. Nilai yang lebih rendah menunjukkan kualitas pemisahan cluster yang lebih baik.
-3. **Calinski-Harabasz Index (CHI)**, untuk mengukur perbandingan variasi antarcluster terhadap variasi di dalam cluster. Nilai yang lebih tinggi menunjukkan struktur cluster yang lebih terpisah.
+n_clusters: 2, 3, 4, 5, dan 6 sebagai kandidat jumlah cluster yang diuji.
 
-Pemilihan jumlah cluster tidak hanya didasarkan pada nilai ketiga metrik tersebut, tetapi juga mempertimbangkan distribusi anggota cluster, karakteristik setiap kelompok, serta konsistensi hasil antara data training dan validation.
+init: k-means++, digunakan untuk membantu menentukan posisi centroid awal secara lebih terstruktur.
 
-Standardisasi fitur telah dilakukan pada tahap Data Preparation menggunakan StandardScaler yang di-fit hanya pada data training. Dengan demikian, seluruh kandidat model menggunakan data dengan skala yang sebanding tanpa melakukan standardisasi ulang pada tahap pemodelan.
+n_init: 10, yaitu jumlah pengulangan inisialisasi centroid untuk memperoleh hasil dengan inertia terbaik.
 
-**Regularisasi**
+max_iter: 300, sebagai batas maksimum iterasi dalam setiap proses pelatihan.
 
-K-Means tidak menerapkan regularisasi eksplisit seperti model yang memiliki parameter penalti atau pengendali kompleksitas tertentu. Pengendalian kompleksitas dalam eksperimen ini dilakukan melalui pengujian beberapa kandidat jumlah cluster (K=2 hingga K=6), serta evaluasi hasil pengelompokan pada data training dan validation.
+algorithm: lloyd, yaitu algoritma standar untuk proses pembaruan centroid dan assignment cluster.
 
-#### 6.1.5 Hasil Awal [O → P]
+random_state: 42, untuk menjaga reproduktibilitas hasil eksperimen.
 
-Pengujian awal Model 1 Baseline K-Means dilakukan terhadap lima kandidat jumlah cluster, yaitu K=2, K=3, K=4, K=5, dan K=6. Evaluasi dilakukan menggunakan data validation yang terdiri atas 48 observasi dari 6 kabupaten/kota.
+Strategi optimasi dan pemilihan model:
 
-**Tabel 6.x Hasil Evaluasi K-Means pada Validation Set**
+Pengujian dilakukan dengan membandingkan lima kandidat jumlah cluster menggunakan tiga metrik evaluasi internal, yaitu Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index. Pemilihan kandidat tidak hanya mempertimbangkan nilai metrik, tetapi juga distribusi anggota cluster dan keterwakilan masing-masing cluster pada data validation.
 
-| Jumlah Cluster (K) | Silhouette Score | Davies-Bouldin Index | Calinski-Harabasz Index |
-|---:|---:|---:|---:|
-| 2 | 0,7716 | 0,3865 | 177,1833 |
-| 3 | 0,7716 | 0,3865 | 177,1833 |
-| 4 | 0,7716 | 0,3865 | 177,1833 |
-| 5 | 0,3148 | 0,9014 | 120,5646 |
-| 6 | 0,3581 | 0,8969 | 127,3114 |
+Selain itu, standardisasi fitur dilakukan sebelumnya menggunakan StandardScaler yang di-fit hanya pada data training di tahap Data Preparation. Dengan demikian, proses optimasi K-Means menggunakan data yang telah berada pada skala yang sebanding tanpa melakukan standardisasi ulang.
 
-Berdasarkan hasil evaluasi tersebut, kandidat K=2, K=3, dan K=4 menghasilkan nilai ketiga metrik yang identik pada data validation. Ketiga kandidat tersebut juga menghasilkan dua cluster yang terisi pada validation set, dengan distribusi anggota masing-masing sebanyak 40 dan 8 observasi. Kondisi ini menunjukkan bahwa penambahan jumlah cluster hingga K=3 dan K=4 belum menghasilkan pemisahan tambahan yang teridentifikasi pada data validation.
+#### 6.1.5 Hasil Awal  **[O → P]**
 
-Sementara itu, kandidat K=5 dan K=6 menunjukkan penurunan kualitas pengelompokan berdasarkan nilai Silhouette Score serta peningkatan nilai Davies-Bouldin Index. Hal tersebut mengindikasikan bahwa penambahan jumlah cluster pada kedua kandidat tersebut belum menghasilkan struktur pemisahan cluster yang lebih baik pada data validation.
+Berdasarkan pengujian pada Validation Set (46 sampel), Model 1 Baseline K-Means (K=3) memperoleh Silhouette Score sebesar 0,6199, DBI sebesar 0,7444, dan CHI sebesar 51,2309. Hasil ini menunjukkan kualitas klaster yang cukup baik, dengan nilai Silhouette pada Training Set sebesar 0,6549 dan DBI sebesar 0,7011.
 
-**Analisis Awal Generalisasi**
+Model ini menghasilkan tiga kelompok wilayah, yaitu Klaster 0 yang didominasi kota metropolitan seperti Surabaya, Klaster 2 yang terdiri atas kota-kota menengah dengan rasio fasilitas tinggi seperti Malang, Kediri, Madiun, dan Blitar, serta Klaster 1 yang mencakup sebagian besar kabupaten dengan rasio fasilitas per kapita lebih rendah.
 
-Selain mengevaluasi kualitas cluster pada validation set, dilakukan pula pemeriksaan terhadap perbedaan hasil pengelompokan antara data training dan validation. Pemeriksaan ini bertujuan mengetahui apakah struktur cluster yang dipelajari model pada data training dapat diterapkan secara konsisten terhadap data yang belum digunakan dalam pelatihan.
-
-Hasil Silhouette Score pada data training menunjukkan nilai 0,6190 untuk K=2, 0,4886 untuk K=3, 0,5124 untuk K=4, 0,3373 untuk K=5, dan 0,3440 untuk K=6. Sementara itu, perbandingan rata-rata kuadrat jarak observasi terhadap centroid terdekat pada validation dan training menghasilkan rasio masing-masing sebesar 1,9055; 2,1827; 2,7655; 3,1220; dan 3,7005 untuk K=2 hingga K=6.
-
-Hasil tersebut menunjukkan adanya perbedaan karakteristik jarak observasi terhadap centroid antara data training dan validation. Rasio yang semakin besar pada kandidat dengan jumlah cluster lebih tinggi menjadi indikasi bahwa hasil pengelompokan pada kandidat tersebut perlu diperiksa lebih lanjut. Namun, rasio tersebut tidak dapat digunakan sebagai satu-satunya dasar untuk menyimpulkan terjadinya overfitting pada model clustering.
-
-**Kesimpulan Hasil Awal**
-
-Berdasarkan hasil evaluasi sementara, K=2 menjadi kandidat awal yang paling menjanjikan untuk Model 1 Baseline K-Means. Pertimbangan tersebut didasarkan pada nilai Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index yang baik pada validation set, serta penggunaan jumlah cluster yang lebih sederhana dibandingkan K=3 dan K=4 yang menghasilkan metrik identik.
-
-Meskipun demikian, K=2 belum ditetapkan sebagai konfigurasi final. Pemilihan model masih perlu mempertimbangkan visualisasi PCA, profil karakteristik setiap cluster, distribusi anggota cluster, serta hasil perbandingan dengan model advanced pada tahap evaluasi berikutnya.
+---
 
 ### 6.2 Model 2 — ML / Advanced Model
 
@@ -944,28 +909,74 @@ history = model_dl.fit(
 #### 6.3.6 Training Process & Diagnosis Optimasi  **[O]**
 
 **Training Time:**  
-[Sebutkan waktu training total, misal: 15 menit]
+- Waktu Pelatihan:
+1. Kandidat terpilih (Exp-4 — LR rendah + regularisasi moderat): 29,37 detik (29.36645 detik) pada pelatihan penuh train–validation (180 epoch, best_epoch = 180).
+
+2. Kandidat pembanding (Exp-5 — Bottleneck ringkas + regularisasi kuat): 18,41 detik (18.40937 detik) pada pelatihan penuh train–validation (102 epoch terlatih, best_epoch = 84).
+
+3. Total waktu gabungan kedua eksperimen (full training): ~47,78 detik (belum termasuk sesi 5-Fold GroupKFold lintas wilayah).
 
 **Computational Resource:**  
-[CPU / GPU, platform: Local / Google Colab / Kaggle]
+- Perangkat CPU = /physical_device:CPU:0
+
+- Platform = Google Colab
 
 **Training History Visualization:**
+![alt text](image.png)
 
-[Insert plot loss dan accuracy/metric per epoch]
+**Kurva Loss (MSE) & Metric (MAE) per epoch:**
 
-**Contoh visualisasi yang WAJIB:**
-1. **Training & Validation Loss** per epoch
-2. **Training & Validation Accuracy/Metric** per epoch
+1. **Untuk Exp-4 (MSE)**
+![alt text](image-1.png)
+
+2. **Untuk Exp-4 (MAE)**
+![alt text](image-2.png)
+
+3. **Untuk Exp-5 (MSE)**
+![alt text](image-3.png)
+
+4. **Untuk Exp-5 (MAE)**
+![alt text](image-4.png)
+
+**Catatan Metric :** Pada eksperimen optimasi ini, MSE digunakan sebagai loss utama dan MAE sebagai metric tambahan untuk mengukur ketepatan rekonstruksi fitur, sedangkan kualitas pengelompokan (clustering) dievaluasi pada ruang laten menggunakan Silhouette Score dan Davies-Bouldin Index (DBI).
 
 **Analisis Training:**
-- Apakah model mengalami overfitting? [Ya/Tidak, jelaskan]
-- Apakah model sudah converge? [Ya/Tidak, jelaskan]
-- Apakah perlu lebih banyak epoch? [Ya/Tidak, jelaskan]
-- Apakah learning rate sesuai (loss stabil/osilasi/lambat)? [Jelaskan]
+| Aspek Diagnosis | Status | Penjelasan Singkat & Bukti Angka |
+| :--- | :--- | :--- |
+| **Overfitting** | Ada indikasi moderat (perlu dicermati) | Pada **Exp-4**, *Train MSE* (0.18263) dan *Train Loss* (0.21667) lebih kecil daripada *Validation MSE* (0.50597) dan *Best Validation Loss* (0.50765), sehingga muncul *Generalization Gap* sebesar **0,29098** (*Train MAE* 0.29182 vs *Validation MAE* 0.4452), meskipun *validation loss* tidak naik setelah titik terbaik (0.00000). Pada **Exp-5**, *gap* lebih besar (**0,36652**, *Train Loss* 0.38419 vs *Best Val Loss* 0.75071). Namun, pada uji *5-Fold GroupKFold* lintas wilayah (Kabupaten_Kota), **Exp-4** tetap lebih unggul dan stabil (**0,37434 ± 0,12820**) dibanding **Exp-5** (**0,45778 ± 0,18225**). |
+| **Konvergensi** | Exp-5 sudah konvergen; Exp-4 masih berjalan hingga batas epoch | **Exp-5** berhenti otomatis di epoch ke-102 dengan bobot terbaik di epoch ke-84 melalui *EarlyStopping*. Sebaliknya, **Exp-4** mencapai bobot terbaik tepat di epoch ke-180 (best_epoch = 180), yang berarti kurva masih bergerak menurun hingga batas maksimum epoch (MAX_EPOCHS = 180). |
+| **Kebutuhan Epoch Tambahan** | Perlu ditinjau hati-hati untuk Exp-4; tidak perlu untuk Exp-5 | Karena **Exp-4** mencapai titik terbaik di batas akhir (180 epoch), penambahan epoch berpotensi memperbaiki penyesuaian bobot, tetapi harus dipantau agar selisih *error* antara data latih dan validasi/uji tidak semakin melebar. |
+| **Kesesuaian Learning Rate** | Cukup stabil, namun relatif lambat/bertahap | *Learning rate* awal 0.0005 (5e-4) dengan penjadwalan ReduceLROnPlateau (factor = 0.5, patience = 7, min_lr = 1e-5) menjaga pelatihan tetap stabil tanpa lonjakan ekstrem pada data berukuran kecil (208 baris *train* dari 26 wilayah dan 48 baris *validation* dari 6 wilayah, batch_size = 16), tetapi membuat penurunan *error* berlangsung bertahap sehingga memerlukan banyak epoch. |
 
 #### 6.3.7 Model Summary
 ```
-[Paste model.summary() output atau rangkuman arsitektur]
+Model: "HealthFacility_DeepAutoencoder_Optimized"
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_features (InputLayer)     │ (None, 9)              │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ encoder_dense_16 (Dense)        │ (None, 16)             │           160 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ encoder_batch_norm              │ (None, 16)             │            64 │
+│ (BatchNormalization)            │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ encoder_dropout (Dropout)       │ (None, 16)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ encoder_dense_8 (Dense)         │ (None, 8)              │           136 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ latent_representation (Dense)   │ (None, 4)              │            36 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ decoder_dense_8 (Dense)         │ (None, 8)              │            40 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ decoder_dense_16 (Dense)        │ (None, 16)             │           144 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ reconstructed_features (Dense)  │ (None, 9)              │           153 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 2,137 (8.35 KB)
+ Trainable params: 701 (2.74 KB)
+ Non-trainable params: 32 (128.00 B)
+ Optimizer params: 1,404 (5.49 KB)
 ```
 
 ---
@@ -1014,7 +1025,22 @@ history = model_dl.fit(
 - **Recall@K**
 - **NDCG (Normalized Discounted Cumulative Gain)**
 
-**Justifikasi pemilihan metrik:** [Mengapa metrik ini selaras dengan Objective di Bab 3.2? Mengapa accuracy saja cukup/tidak cukup?]
+**Fitur / Autoencoder:**
+   - **MSE (Mean Squared Error):** Mengukur rata-rata kuadrat dari selisih antara nilai asli dan nilai hasil rekonstruksi. Metrik ini lebih sensitif terhadap kesalahan yang besar, sehingga dapat membantu mengetahui seberapa besar informasi yang hilang atau berubah selama proses kompresi data.
+
+   - **MAE (Mean Absolute Error):** Mengukur rata-rata selisih absolut antara nilai asli dan nilai hasil rekonstruksi. Metrik ini tidak terlalu dipengaruhi oleh kesalahan yang sangat besar (outlier) dan hasilnya lebih mudah dipahami karena menggunakan skala yang sama dengan data yang telah dinormalisasi.
+
+**Metrik Evaluasi Clustering pada Ruang Laten (z)**
+   - **Silhouette Score:** Mengukur seberapa baik suatu data masuk ke dalam klasternya sendiri dibandingkan dengan klaster lainnya. Nilainya berada pada rentang -1 hingga 1. Semakin mendekati 1, semakin baik pemisahan antar-klaster.
+   
+   - **Davies–Bouldin Index (DBI):** Mengukur tingkat kemiripan antar-klaster berdasarkan kepadatan data dalam klaster dan jarak antar-pusat klaster (centroid). Semakin kecil nilainya, semakin baik hasil pengelompokan karena setiap klaster memiliki anggota yang lebih rapat dan terpisah dari klaster lainnya.
+   
+   - **Jumlah Klaster Aktif:** Mengukur jumlah klaster yang masih memiliki anggota data pada validation set. Metrik ini digunakan untuk memastikan bahwa klaster yang terbentuk dari data training tetap terisi ketika diuji menggunakan data validation, sehingga tidak terjadi kondisi ketika beberapa klaster kehilangan seluruh anggotanya (cluster collapse).
+
+**Justifikasi pemilihan metrik:** 
+Pemilihan metrik MSE dan MAE bertujuan untuk mengukur kemampuan model dalam mempertahankan informasi penting dari data asli ke dalam ruang laten. Sementara itu, Silhouette Score, Davies–Bouldin Index, dan jumlah klaster aktif digunakan untuk menilai kualitas dan kestabilan hasil pengelompokan.
+
+Penggunaan beberapa metrik diperlukan agar evaluasi lebih menyeluruh, karena hasil rekonstruksi yang baik pada data training belum tentu memberikan hasil yang sama pada data validation. Begitu dengan nilai Silhouette Score yang tinggi belum tentu menjamin seluruh klaster terbentuk dengan baik.
 
 ### 7.2 Hasil Evaluasi Model (pada Test Set)
 
@@ -1024,12 +1050,28 @@ history = model_dl.fit(
 
 **Metrik:**
 ```
-[Tuliskan hasil metrik, contoh:]
-- Accuracy: 0.75
-- Precision: 0.73
-- Recall: 0.76
-- F1-Score: 0.74
+**1. GroupKFold 5-Fold (Training)**
+- Mean Best Validation MSE: 0.38487
+- Standar Deviasi: 0.19748
+- Rata-rata Epoch Terbaik: 41.2
+
+**2. Evaluasi Training dan Validation**
+- Best Epoch: 41 dari total 56 epoch.
+- Train MSE: 0.12122
+- Validation MSE: 0.46259
+
+**3. Evaluasi Clustering (Validation Set)**
+
+| Metrik | k = 2 | k = 3 |
+| Silhouette Score | 0.87369 | NaN |
+| Davies–Bouldin Index | 0.25297 | NaN |
+| Active Clusters | 2 | 2 |
+| All Active | True | False |
 ```
+**Penjelasan:** 
+- Pada skema 2 klaster (k = 2), Model 1 (Baseline) mencapai Silhouette Score sebesar 0.87369 dan Davies–Bouldin Index (DBI) sebesar 0.25297 dengan 2 klaster aktif, menunjukkan pemisahan dua kelompok wilayah yang sangat kontras dan kompak.
+
+- Namun, pada skema 3 klaster (k = 3), terjadi cluster collapse pada data validation (hanya 2 dari 3 klaster yang aktif), sehingga nilai Silhouette Score dan DBI tidak terdefinisi (NaN) karena salah satu centroid klaster dari data train tidak memiliki anggota sampel pada data validation.
 
 **Confusion Matrix / Visualization:**  
 [Insert gambar jika ada]
@@ -1038,11 +1080,29 @@ history = model_dl.fit(
 
 **Metrik:**
 ```
-- Accuracy: 0.85
-- Precision: 0.84
-- Recall: 0.86
-- F1-Score: 0.85
+**1. GroupKFold 5-Fold (Training)**
+- Mean Best Validation MSE: 0.37249
+- Standar Deviasi: 0.11936
+- Rata-rata Epoch Terbaik: 65.2
+
+**2. Evaluasi Training dan Validation**
+- Best Epoch: [Isi sesuai log Exp-2]
+- Total Epochs: [Isi sesuai log Exp-2]
+- Train MSE: 0.2449
+- Validation MSE: 0.56831
+
+**3. Evaluasi Clustering (Validation Set)**
+
+| Metrik | k = 2 | k = 3 |
+| Silhouette Score | 0.86688 | NaN |
+| Davies–Bouldin Index | 0.22741 | NaN |
+| Active Clusters | 2 | 2 |
+| All Active | True | False |
 ```
+**Penjelasan** 
+- Pada pengujian 3 klaster (k = 3), model Deep Learning (Exp-3) dengan ruang laten yang lebih kecil berhasil membentuk ketiga klaster secara lengkap pada data validation (All_Active = True). Model memperoleh Silhouette Score 0.61130 dan DBI 0.62588, sehingga tidak mengalami kegagalan pembentukan klaster (cluster collapse).
+
+- Pada pengujian 2 klaster (k = 2), kualitas pemisahan klaster masih cukup baik, dengan Silhouette Score 0.68231 dan DBI 0.53686. Namun, hasilnya masih di bawah Exp-1 dan Exp-2. Selain itu, terdapat perbedaan antara nilai Train MSE (0.20974) dan Validation MSE (0.56249), yang menunjukkan bahwa kemampuan model pada data yang belum pernah dilatih masih perlu ditingkatkan.
 
 **Confusion Matrix / Visualization:**  
 [Insert gambar jika ada]
@@ -1054,17 +1114,35 @@ history = model_dl.fit(
 
 **Metrik:**
 ```
-- Accuracy: 0.89
-- Precision: 0.88
-- Recall: 0.90
-- F1-Score: 0.89
+**1. GroupKFold 5-Fold (Training)**
+- Mean Best Validation MSE: 0.37258
+- Standar Deviasi: 0.13954
+- Rata-rata Epoch Terbaik: 71.0
+
+**2. Evaluasi Training dan Validation**
+- Best Epoch: [Isi sesuai log Exp-3]
+- Total Epochs: [Isi sesuai log Exp-3]
+- Train MSE: 0.20974
+- Validation MSE: 0.56249
+
+**3. Evaluasi Clustering (Validation Set)**
+
+| Metrik | k = 2 | k = 3 |
+| Silhouette Score | 0.68231 | 0.61130 |
+| Davies–Bouldin Index | 0.53686 | 0.62588 |
+| Active Clusters | 2 | 3 |
+| All Active | True | True |
 ```
+**Penjelasan:**
+- Pada pengujian 3 klaster (k = 3), model Deep Learning (Exp-3) berhasil membentuk ketiga klaster secara lengkap pada data validation (All_Active = True). Model memperoleh Silhouette Score 0.61130 dan DBI 0.62588, yang menunjukkan bahwa ketiga klaster berhasil terbentuk dan memiliki pemisahan yang cukup baik tanpa mengalami cluster collapse.
+
+- Pada pengujian 2 klaster (k = 2), model memperoleh Silhouette Score 0.68231 dan DBI 0.53686, yang menunjukkan pemisahan klaster lebih baik dibandingkan pengujian 3 klaster. Namun, hasilnya masih di bawah Exp-1 dan Exp-2. Selain itu, terdapat perbedaan antara Train MSE (0.20974) dan Validation MSE (0.56249), yang menunjukkan bahwa kemampuan model dalam mempertahankan informasi pada data validation masih lebih rendah dibandingkan data training.
 
 **Confusion Matrix / Visualization:**  
 [Insert gambar jika ada]
 
 **Training History:**  
-[Sudah diinsert di Section 6.3.6]
+![alt text](image.png)
 
 **Test Set Predictions:**  
 [Tampilkan minimal 5 contoh prediksi benar dan salah]
@@ -1073,47 +1151,62 @@ history = model_dl.fit(
 
 **Tabel Perbandingan:**
 
-| Model | Accuracy | Precision | Recall | F1-Score | Training Time | Inference Time |
-|-------|----------|-----------|--------|----------|---------------|----------------|
-| Baseline (Model 1) | 0.75 | 0.73 | 0.76 | 0.74 | 2s | 0.01s |
-| Advanced (Model 2) | 0.85 | 0.84 | 0.86 | 0.85 | 30s | 0.05s |
-| Deep Learning (Model 3) | 0.89 | 0.88 | 0.90 | 0.89 | 15min | 0.1s |
+| Model | GroupKFold Val MSE (Mean ± Std) | Full Train MSE | Full Val MSE | Val Silhouette (k=2) | Val DBI (k=2) | Val Silhouette (k=3) | Training Time |
+|-------|----------|-----------|--------|----------|---------------|----------------|---------------|
+| Baseline (Exp-1) | 0.38487 ± 0.19748 | 0.12122 | 0.46259 | 0.87369 | 0.25297 | Collapse (2/3 aktif) | [Catat waktu] |
+| Advanced (Exp-2) | 0.37249 ± 0.11936 | 0.24497 | 0.56831 | 0.86688 | 0.22741 | Collapse (2/3 aktif) | [Catat waktu] |
+| Deep Learning (Exp-3) | 0.37258 ± 0.13954 | 0.20974 | 0.56249 | 0.68231 | 0.53686 | 0.61130 (3/3 aktif) | [Catat waktu] |
 
 **Visualisasi Perbandingan:**  
-[Insert bar chart atau plot perbandingan metrik]
+![alt text](image-5.png)
 
 ### 7.4 Analisis Hasil
 
 **Interpretasi:**
 
 1. **Model Terbaik:**  
-   [Sebutkan model mana yang terbaik dan mengapa]
+- Exp-2 unggul pada stabilitas lintas wilayah (GroupKFold Mean Val MSE = 0.37249 dengan Std = 0.11936 paling rendah) serta kualitas pemisahan klaster pada k=2 (DBI = 0.22741 terbaik dan Silhouette = 0.86688).
+- Exp-1 memperoleh rekonstruksi paling rendah pada validation (Val MSE = 0.46259) dan Silhouette tertinggi di k=2 (0.87369), namun memiliki varians GroupKFold yang lebih besar (0.19748).
+- Exp-3 merupakan satu-satunya konfigurasi yang mempertahankan seluruh 3 klaster aktif pada data validation untuk k=3 (Silhouette = 0.61130, DBI = 0.62588), meski kualitas klaster di k=2 lebih rendah dibanding Exp-1 dan Exp-2.
 
 2. **Perbandingan dengan Baseline:**  
-   [Jelaskan peningkatan performa dari baseline ke model lainnya]
+   Penambahan regularisasi (Dropout 0.1 dan L2 1e-4), penggunaan learning rate = 0.001, serta batch_size = 16 pada Exp-2 dan Exp-3 berhasil menurunkan rata-rata Validation MSE pada pengujian GroupKFold, dari 0.38487 menjadi 0.37249–0.37258. Selain itu, hasil antar-fold menjadi lebih stabil, terutama pada Exp-2, dengan standar deviasi turun dari 0.19748 menjadi 0.11936.
+
+   Namun, pada pengujian menggunakan data training dan validation secara penuh, nilai Validation MSE Exp-2 (0.56831) dan Exp-3 (0.56249) masih lebih tinggi dibandingkan Exp-1 (0.46259). Hal ini menunjukkan bahwa meskipun model baru lebih stabil pada pengujian GroupKFold, hasil rekonstruksi pada data validation belum lebih baik dibandingkan model awal.
 
 3. **Trade-off:**  
-   [Jelaskan trade-off antara performa vs kompleksitas vs waktu training]
+   - **Akurasi rekonstruksi dan stabilitas model:** Exp-1 menghasilkan rekonstruksi yang lebih baik pada data validation (Val MSE = 0.46259), tetapi hasilnya lebih bervariasi antar-fold. Sementara itu, Exp-2 lebih stabil dengan standar deviasi 0.11936, tetapi nilai Val MSE lebih tinggi (0.56831).
+
+   - **Pengaruh dimensi laten (k = 2 dan k = 3):** Exp-1 dan Exp-2 dengan latent=4 menghasilkan pemisahan klaster yang sangat baik pada k = 2, tetapi mengalami cluster collapse pada k = 3. Sebaliknya, Exp-3 dengan latent=3 berhasil membentuk ketiga klaster tanpa collapse, meskipun kualitas pemisahan pada k = 2 menurun.
+
+   - **Kompleksitas dan waktu pelatihan:** Exp-2 dan Exp-3 membutuhkan lebih banyak epoch untuk mencapai hasil terbaik, yaitu rata-rata 65.2 dan 71.0 epoch, dibandingkan Exp-1 yang hanya 41.2 epoch. Hal ini berkaitan dengan penggunaan learning rate lebih kecil (0.001) dan batch size lebih kecil (16), sehingga proses pelatihan membutuhkan lebih banyak iterasi.
 
 4. **Error Analysis:**  
-   [Jelaskan jenis kesalahan yang sering terjadi, kasus yang sulit diprediksi]
+   - Kesalahan model paling besar terjadi pada wilayah yang belum pernah digunakan saat pelatihan (unseen groups). Hal ini terlihat dari nilai error pada data validation yang lebih tinggi dibandingkan data training, serta perbedaan hasil antar-fold.
+
+   - Pada pengujian 3 klaster (k=3), Exp-1 dan Exp-2 mengalami cluster collapse karena hanya dua klaster yang memiliki anggota data. Hal ini menunjukkan bahwa pola data pada wilayah validation berbeda dengan data training.
 
 5. **Overfitting/Underfitting & Generalization Gap:**  
-   [Bandingkan performa train vs validation vs test; analisis apakah model overfitting atau underfitting]
+   - Ketiga model menunjukkan gejala overfitting, karena nilai Train MSE jauh lebih rendah dibandingkan Validation MSE. Artinya, model lebih baik dalam mempelajari data training daripada mempertahankan hasil yang baik pada data baru.
+
+   - Pada Exp-2 dan Exp-3, penggunaan regularisasi dan learning rate yang lebih kecil juga berpotensi membuat proses pelatihan berjalan lebih lambat, sehingga model belum mencapai hasil rekonstruksi terbaik pada data validation.
 
 6. **Kesesuaian Inductive Bias:**  
-   [Apakah asumsi tiap model (Bab 6.x.2) terbukti sesuai dengan data? Jelaskan dengan bukti hasil]
+   - Autoencoder: Mampu mempelajari pola data dan menyederhanakan fitur ke dalam ruang laten. Hal ini terlihat dari hasil pemisahan dua klaster yang sangat baik pada Exp-1 dan Exp-2, dengan Silhouette Score di atas 0.86.
+
+   - K-Means: Cukup baik dalam membentuk dua klaster, tetapi kurang mampu membagi data menjadi tiga klaster secara konsisten pada Exp-1 dan Exp-2. Hal ini diduga karena karakteristik dan persebaran data antarwilayah tidak merata.
 
 ### 7.5 Umpan Balik Lifecycle (Iterasi L → M → O)
 
 Jelaskan minimal **satu** iterasi perbaikan berdasarkan hasil evaluasi:
 
-| Temuan dari Evaluasi [P] | Tahap yang Diperbaiki | Tindakan | Dampak pada Metrik |
-|--------------------------|-----------------------|----------|--------------------|
-| [misal: recall kelas minoritas rendah] | [L] data | [misal: class weight / SMOTE] | [ ... ] |
-| [misal: gap train-val besar] | [O] optimasi | [misal: tambah dropout, early stopping] | [ ... ] |
-| [misal: model terlalu sederhana] | [M] desain | [misal: tambah layer / ganti arsitektur] | [ ... ] |
+### 7.5 Umpan Balik Lifecycle (Iterasi L → M → O)
 
+| Temuan dari Evaluasi [P] | Tahap yang Diperbaiki | Tindakan | Dampak pada Metrik |
+|---|---|---|---|
+| Terjadi *cluster collapse* pada k = 3 di data validation (Exp-1 dan Exp-2), serta terdapat perbedaan pola data antarwilayah. | **[L] Data / Representasi** | Memeriksa kembali proses normalisasi dan standarisasi fitur, mengevaluasi jumlah klaster optimal (k), serta menggunakan *test set* terpisah untuk pengujian akhir. | Membantu menghasilkan klaster yang lebih stabil dan dapat diterapkan pada data wilayah baru. |
+| K-Means kurang mampu membentuk tiga klaster secara konsisten pada ruang laten. | **[M] Desain Model** | Membandingkan K-Means dengan metode clustering lain, seperti GMM dan Hierarchical Clustering, serta mencoba variasi arsitektur encoder-decoder. | Meningkatkan kualitas pemisahan dan kestabilan hasil pengelompokan antarwilayah. |
+| Terdapat perbedaan nilai MSE antara data training dan validation, serta hasil GroupKFold yang bervariasi antar-fold. | **[O] Optimasi** | Menyesuaikan nilai *learning rate*, *early stopping*, dan kekuatan regularisasi (Dropout dan L2) berdasarkan hasil evaluasi model. | Mengurangi perbedaan error antara training dan validation serta meningkatkan kestabilan hasil rekonstruksi. |
 ---
 
 ## 8. CONCLUSION
@@ -1121,44 +1214,59 @@ Jelaskan minimal **satu** iterasi perbaikan berdasarkan hasil evaluasi:
 ### 8.1 Kesimpulan Utama
 
 **Model Terbaik:**  
-[Sebutkan model terbaik berdasarkan evaluasi]
+Berdasarkan hasil pengujian, Exp-2 menjadi model terbaik untuk pengelompokan dua klaster (k=2) karena memiliki hasil yang lebih stabil dan kualitas pemisahan klaster yang baik. Sementara itu, Exp-3 lebih sesuai untuk pengelompokan tiga klaster (k=3) karena berhasil membentuk seluruh klaster pada data validation tanpa mengalami cluster collapse.
 
 **Alasan:**  
-[Jelaskan mengapa model tersebut lebih unggul]
+- Exp-2 memperoleh rata-rata Validation MSE terbaik pada GroupKFold sebesar 0.37249 dengan standar deviasi 0.11936. Model ini juga menghasilkan Silhouette Score 0.86688 dan DBI 0.22741 pada k=2.
+
+- Exp-1 memiliki nilai Validation MSE terendah pada pengujian penuh, yaitu 0.46259, serta Silhouette Score tertinggi pada k=2, yaitu 0.87369. Namun, hasilnya lebih bervariasi antar-fold dan mengalami cluster collapse pada k=3.
+
+- Exp-3 menjadi satu-satunya model yang berhasil membentuk tiga klaster secara lengkap pada data validation, dengan Silhouette Score 0.61130 dan DBI 0.62588.
 
 **Pencapaian Goals:**  
-[Apakah goals di Section 3.3 tercapai? Jelaskan]
+- Tercapai: Model berhasil mengubah data menjadi representasi berdimensi lebih rendah dan melakukan pengelompokan wilayah. Hasil terbaik diperoleh pada pengujian dua klaster (k=2).
+
+- Perlu pengembangan: Pengelompokan tiga klaster masih perlu ditingkatkan agar hasilnya lebih stabil dan mampu diterapkan pada wilayah baru. Selain itu, perbedaan hasil rekonstruksi antara data training dan validation masih perlu dikurangi.
 
 ### 8.2 Key Insights
 
 **Insight dari Data:**
-- [Insight 1]
-- [Insight 2]
-- [Insight 3]
+- Data antarwilayah memiliki karakteristik yang berbeda, sehingga model masih mengalami kesulitan ketika diterapkan pada wilayah yang belum digunakan saat pelatihan.
+
+- Penggunaan latent=4 menghasilkan pemisahan dua klaster yang sangat baik, tetapi mengalami cluster collapse ketika jumlah klaster ditingkatkan menjadi tiga.
+
+- Penggunaan latent=3 pada Exp-3 berhasil mempertahankan tiga klaster aktif pada data validation, meskipun kualitas pemisahannya tidak sebaik pengujian dua klaster.
 
 **Insight dari Modeling:**
-- [Insight 1]
-- [Insight 2]
+- Penambahan regularisasi dan penggunaan learning rate lebih kecil membantu meningkatkan kestabilan hasil pengujian antar-fold, terutama pada Exp-2.
+
+- Penggunaan metrik MSE, MAE, Silhouette Score, DBI, dan jumlah klaster aktif secara bersamaan diperlukan agar kualitas rekonstruksi dan pengelompokan dapat dinilai secara menyeluruh.
+
+- Nilai kesalahan yang rendah pada data training belum tentu menghasilkan kinerja yang sama pada data validation. Oleh karena itu, pengujian pada data yang belum pernah dilatih tetap diperlukan.
 
 ### 8.3 Ringkasan per Tahap Lifecycle
 
-| Tahap | Keputusan Kunci | Pelajaran |
-|-------|-----------------|-----------|
-| **L** – Learning Problem | [ ... ] | [ ... ] |
-| **M** – Model Design | [ ... ] | [ ... ] |
-| **O** – Optimization | [ ... ] | [ ... ] |
-| **P** – Predict & Evaluate | [ ... ] | [ ... ] |
+| Tahap | Keputusan Utama | Pelajaran yang Didapat |
+|---|---|---|
+| **L – Learning Problem** | Menentukan pengelompokan wilayah menggunakan Autoencoder dan K-Means dengan validasi GroupKFold. | Pembagian data berdasarkan wilayah membantu menguji kemampuan model pada data baru. |
+| **M – Model Design** | Membandingkan dimensi laten latent=4 dan latent=3, serta jumlah klaster k=2 dan k=3. | Dimensi laten dan jumlah klaster memengaruhi hasil pengelompokan. |
+| **O – Optimization** | Menguji model tanpa regularisasi dan model dengan Dropout, L2, serta variasi learning rate dan batch size. | Pengaturan parameter dan regularisasi membantu meningkatkan kestabilan model. |
+| **P – Predict & Evaluate** | Mengevaluasi model menggunakan MSE, Silhouette Score, DBI, dan jumlah klaster aktif. | Penggunaan beberapa metrik memberikan|
 
 ### 8.4 Kontribusi Proyek
 
 **Manfaat praktis:**  
-[Jelaskan bagaimana proyek ini dapat digunakan di dunia nyata]
+Hasil pengelompokan dapat digunakan sebagai bahan analisis awal untuk mengetahui kemiripan karakteristik fasilitas kesehatan antar kabupaten/kota di Jawa Timur. Informasi ini dapat membantu mengidentifikasi wilayah yang perlu mendapatkan perhatian lebih lanjut terkait pemerataan fasilitas kesehatan.
 
 **Kontribusi terhadap SDGs:**  
-[Jelaskan secara jujur dan terukur bagaimana hasil proyek mendukung target SDG yang dipilih (Bab 2.2), serta keterbatasan kontribusinya]
+- SDG 3 (Good Health and Well-being): Mendukung analisis pemerataan fasilitas kesehatan untuk membantu meningkatkan perhatian terhadap kebutuhan layanan kesehatan masyarakat.
+
+- SDG 10 (Reduced Inequalities): Membantu mengidentifikasi perbedaan kondisi fasilitas kesehatan antarwilayah melalui analisis berbasis data.
+
+- Batasan: Hasil penelitian masih bersifat analisis awal dan belum dapat dijadikan dasar kebijakan secara langsung karena belum mencakup seluruh faktor, seperti akses geografis dan kualitas pelayanan kesehatan.
 
 **Pembelajaran yang didapat:**  
-[Jelaskan apa yang Anda pelajari dari proyek ini]
+Proyek ini memberikan pengalaman dalam menerapkan proses Machine Learning, mulai dari pengolahan data, perancangan model Autoencoder, pengaturan parameter, hingga evaluasi hasil clustering. Selain itu, proyek ini juga memberikan pemahaman tentang pentingnya validasi data, pencegahan overfitting, dan penanganan cluster collapse agar model dapat menghasilkan pengelompokan yang lebih baik.
 
 ---
 
