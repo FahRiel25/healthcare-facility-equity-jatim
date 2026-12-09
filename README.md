@@ -1,6 +1,6 @@
 <div align="center">
 
-# Analisis dan Clustering Tingkat Kecukupan Fasilitas Kesehatan di Kabupaten/Kota Provinsi Jawa Timur
+# Analisis dan Klasifikasi Tingkat Kecukupan Fasilitas Kesehatan di Kabupaten/Kota Provinsi Jawa Timur
 
 ![SDG 3](https://img.shields.io/badge/SDG-3%20Good%20Health%20and%20Well--Being-4C9F38)
 ![SDG 10](https://img.shields.io/badge/SDG-10%20Reduced%20Inequalities-E5243B)
