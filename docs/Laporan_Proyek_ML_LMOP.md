@@ -402,7 +402,7 @@ Setelah tahapan data cleaning dilakukan, data dari berbagai sumber disiapkan unt
 
 Feature engineering dilakukan untuk membentuk variabel baru yang dapat merepresentasikan tingkat ketersediaan fasilitas dan tenaga kesehatan secara proporsional pada setiap kabupaten/kota di Provinsi Jawa Timur. Proses ini mengolah variabel dasar dari dataset utama menjadi indikator rasio dan kepadatan dengan mempertimbangkan jumlah penduduk, jumlah kecamatan, serta luas wilayah agar perbandingan antarwilayah tidak bias oleh ukuran populasi maupun luas geografis.
 
-**1. Creating New Features**
+#### 5.2.1 Creating New Features
 
 Pembentukan fitur baru dilakukan dengan menghitung sembilan indikator rasio dan kepadatan sebagai kandidat fitur pemodelan. Penetapan rumus dan skala pengali pada fitur-fitur tersebut didasarkan pada empat rujukan utama berikut:
 
@@ -425,40 +425,70 @@ Rincian sembilan fitur kandidat yang dibentuk disajikan pada tabel berikut.
 | 8 | `kepadatan_puskesmas_per_100km2` | (Jumlah Puskesmas / Luas wilayah) × 100 | Menggambarkan konsentrasi spasial Puskesmas per 100 km² untuk mempertimbangkan perbedaan luas wilayah antar kabupaten/kota. |
 | 9 | `kepadatan_rs_per_100km2` | (Jumlah total rumah sakit / Luas wilayah) × 100 | Menggambarkan konsentrasi spasial total rumah sakit (gabungan RSU dan RS Khusus) per 100 km² luas wilayah. |
 
-Selain sembilan fitur di atas, turut dihitung fitur agregat `rasio_nakes_per_1000_penduduk` (total dokter, perawat, dan bidan per 1.000 penduduk) sebagai indikator deskriptif untuk kebutuhan profil klaster (*cluster profiling*). Seluruh indikator rasio dan kepadatan ini berperan sebagai representasi numerik bagi algoritma *unsupervised clustering*, sedangkan standar acuan resmi dari Permenkes maupun Kemenkes digunakan sebagai pembanding pada tahap interpretasi klaster, bukan sebagai aturan pelabelan (*threshold*) sebelum pemodelan.
+Catatan metodologis:
+- Fitur 1–6 memiliki dasar berupa indikator atau regulasi nasional/global, dengan memperhatikan perbedaan definisi, satuan, dan periode berlakunya acuan.
+- Fitur 7–9 merupakan indikator analitis yang dirancang untuk kebutuhan perbandingan antarwilayah. Ketiganya tidak diklaim sebagai ambang batas kecukupan resmi pemerintah maupun WHO.
+- Penggunaan basis 1.000 penduduk dan 100 km² bertujuan menormalisasi perbedaan ukuran populasi dan luas wilayah agar indikator lebih mudah dibandingkan.
+- Nilai rasio dan kepadatan menggambarkan ketersediaan relatif, bukan secara langsung mutu pelayanan, distribusi fasilitas pada tingkat desa, atau waktu tempuh masyarakat menuju fasilitas kesehatan.
 
-**2. Feature Extraction**
+#### 5.2.2 Feature Extraction
 
-Ekstraksi fitur dilakukan dengan mengintegrasikan variabel-variabel yang relevan dari seluruh dataset sumber berdasarkan kunci `kabupaten_kota` dan `tahun` pengamatan (2018–2025).
+Feature extraction dilakukan dengan memperoleh informasi baru dari variabel-variabel yang telah tersedia dalam dataset utama. Pada penelitian ini, proses tersebut dilakukan melalui pembentukan rasio dan kepadatan dari jumlah fasilitas kesehatan, jumlah tenaga kesehatan, jumlah penduduk, luas wilayah, dan jumlah kecamatan.
 
-Variabel dasar inti yang diekstraksi meliputi jumlah total rumah sakit (agregat RSU dan RS Khusus), jumlah Puskesmas, jumlah Posyandu, jumlah tempat tidur rumah sakit, jumlah dokter, jumlah perawat, jumlah bidan, jumlah penduduk, luas wilayah, dan jumlah kecamatan. Bersama dengan atribut identitas (`kabupaten_kota`, `tahun`, `tipe_wilayah`) serta fitur rasio turunannya, terbentuk dataset master sebanyak **304 baris dan 28 kolom** yang mencakup 38 kabupaten/kota di Provinsi Jawa Timur selama delapan tahun.
+Sembilan fitur yang dihasilkan mewakili beberapa dimensi ketersediaan layanan kesehatan, yaitu:
 
-Dari dataset master tersebut, diekstraksi subset fitur untuk keperluan pemodelan clustering sebanyak **304 baris dan 11 kolom**, yang terdiri atas dua kolom metadata identitas (`kabupaten_kota` dan `tahun`) serta sembilan fitur rasio dan kepadatan hasil *feature engineering*.
+1. **Ketersediaan kapasitas pelayanan rumah sakit**, yang direpresentasikan oleh rasio tempat tidur rumah sakit per 1.000 penduduk.
+2. **Ketersediaan tenaga kesehatan**, yang direpresentasikan oleh rasio dokter, perawat, dan bidan per 1.000 penduduk.
+3. **Ketersediaan fasilitas pelayanan kesehatan tingkat pertama**, yang direpresentasikan oleh rasio Puskesmas per kecamatan dan per 30.000 penduduk.
+4. **Ketersediaan upaya kesehatan berbasis masyarakat**, yang direpresentasikan oleh rasio Posyandu per 1.000 penduduk.
+5. **Konsentrasi fasilitas berdasarkan luas geografis**, yang direpresentasikan oleh kepadatan Puskesmas dan rumah sakit umum per 100 km².
 
-**3. Feature Selection**
+Melalui proses tersebut, data jumlah absolut diubah menjadi indikator relatif yang dapat digunakan untuk membandingkan karakteristik ketersediaan layanan kesehatan antarwilayah. Fitur `Kabupaten_Kota` dan `Tahun` tetap dipertahankan sebagai metadata untuk identifikasi observasi, tetapi tidak dimasukkan sebagai variabel numerik dalam perhitungan clustering.
 
-Seleksi fitur dilakukan untuk menentukan variabel numerik yang dimasukkan ke dalam algoritma *clustering*. Pada tahap awal, ditetapkan sembilan fitur rasio dan kepadatan sebagai fitur kandidat pemodelan. Fitur gabungan `rasio_nakes_per_1000_penduduk` dikecualikan dari masukan model agar tidak menimbulkan redundansi maupun bobot ganda bersama tiga rasio tenaga kesehatan individual (`rasio_dokter_per_1000_penduduk`, `rasio_perawat_per_1000_penduduk`, dan `rasio_bidan_per_1000_penduduk`).
+Pada tahap ini tidak dilakukan ekstraksi fitur menggunakan metode Principal Component Analysis (PCA) maupun pembentukan indeks komposit. Seluruh sembilan indikator tetap dipertahankan dalam bentuk fitur individual agar masing-masing aspek ketersediaan layanan kesehatan masih dapat diinterpretasikan.
 
-Sementara itu, kolom `kabupaten_kota`, `tahun`, dan `tipe_wilayah` dipertahankan sebagai metadata untuk mengidentifikasi wilayah, periode pengamatan, dan karakteristik administratif pada tahap profil klaster, sehingga tidak dilibatkan dalam perhitungan jarak algoritma *clustering*.
+#### 5.2.3 Feature Selection
 
-Kesembilan fitur kandidat selanjutnya dianalisis melalui uji korelasi untuk mengidentifikasi hubungan antarvariabel dan potensi multikolinearitas sebelum memasuki tahap pemodelan. Dengan demikian, seleksi fitur sepenuhnya didasarkan pada karakteristik distribusi dan keterkaitan antarfitur dalam kerangka *unsupervised learning*.
-**[Jelaskan feature engineering yang Anda lakukan]**
+Seleksi fitur dilakukan untuk menilai hubungan antarindikator dan mengidentifikasi kemungkinan redundansi sebelum digunakan dalam tahap pemodelan clustering. Analisis korelasi menggunakan metode Pearson dan Spearman yang dihitung hanya pada data training. Pembatasan tersebut dilakukan untuk menghindari penggunaan informasi dari validation dan test set dalam proses pemeriksaan serta pengambilan keputusan fitur.
+
+Pearson digunakan untuk mengukur hubungan linear antarfitur, sedangkan Spearman digunakan untuk mengukur hubungan monotonik berdasarkan peringkat. Pasangan fitur dengan nilai korelasi absolut sebesar atau lebih dari 0,90 ditandai untuk pemeriksaan lebih lanjut. Ambang tersebut digunakan sebagai penanda diagnostik, bukan sebagai aturan otomatis untuk menghapus fitur.
+
+Hasil analisis pada training set menunjukkan tiga pasangan fitur dengan korelasi Pearson absolut sebesar atau lebih dari 0,90.
+
+| Pasangan Fitur | Korelasi Pearson | Korelasi Spearman |
+|---|---:|---:|
+| `rasio_tt_per_1000_penduduk` dan `rasio_perawat_per_1000_penduduk` | 0,958 | 0,790 |
+| `rasio_tt_per_1000_penduduk` dan `kepadatan_rs_per_100km2` | 0,943 | 0,844 |
+| `rasio_perawat_per_1000_penduduk` dan `kepadatan_rs_per_100km2` | 0,944 | 0,681 |
+
+Hasil tersebut menunjukkan adanya hubungan linear yang kuat pada beberapa pasangan fitur. Namun, nilai korelasi Pearson yang tinggi tidak secara otomatis menunjukkan bahwa kedua fitur memiliki makna yang sepenuhnya sama. Perbedaan nilai korelasi Spearman juga menunjukkan bahwa pola hubungan berdasarkan peringkat tidak selalu sekuat hubungan linearnya.
+
+Berdasarkan hasil pemeriksaan korelasi dan pertimbangan substantif terhadap masing-masing indikator, seluruh sembilan fitur tetap dipertahankan sebagai fitur awal clustering. Keputusan tersebut diambil karena setiap fitur merepresentasikan aspek yang relevan, baik dari sisi jumlah tenaga kesehatan, kapasitas fasilitas, ketersediaan pelayanan tingkat pertama, maupun konsentrasi geografis fasilitas kesehatan.
+
+Dengan demikian, tidak dilakukan penghapusan fitur secara otomatis hanya berdasarkan nilai korelasi. Potensi redundansi antarfitur tetap menjadi perhatian dan akan dipertimbangkan kembali dalam tahap pemodelan serta evaluasi clustering.
+
+**Ringkasan hasil feature engineering:**
+Berdasarkan proses pembentukan fitur, ekstraksi informasi, dan seleksi fitur, diperoleh dataset dengan 304 observasi dan 11 kolom, yang terdiri atas dua kolom metadata (`Kabupaten_Kota` dan `Tahun`) serta sembilan fitur rasio dan kepadatan. Seluruh fitur telah diperiksa untuk memastikan tidak terdapat nilai kosong maupun nilai tak hingga, serta seluruh denominator yang digunakan memiliki nilai positif.
+
+Kesembilan fitur ditetapkan sebagai fitur awal untuk proses clustering. Analisis distribusi, pemeriksaan kandidat outlier, korelasi, dan standardisasi dilanjutkan pada tahap data preparation berikutnya.
 
 ### 5.3 Data Transformation
 
-Data transformation merupakan tahap pengubahan data ke dalam format yang sesuai untuk digunakan dalam proses pemodelan machine learning. Pada penelitian ini, transformasi difokuskan pada data tabular, khususnya melalui pemilihan fitur numerik, penyetaraan skala, dan pembagian dataset menjadi data training, validation, dan testing.
+Data transformation dilakukan untuk menyiapkan fitur hasil feature engineering agar memiliki skala yang sesuai sebelum digunakan dalam proses pemodelan clustering. Pada penelitian ini, transformasi data tabular dilakukan melalui standardisasi menggunakan metode `StandardScaler`. Selain itu, dilakukan pemeriksaan kebutuhan encoding terhadap variabel kategorikal serta penentuan penggunaan transformasi tambahan berdasarkan karakteristik distribusi fitur.
 
-**1. Encoding Fitur**
+#### 5.3.1 Encoding
 
-Encoding merupakan proses mengubah data kategorikal menjadi representasi numerik agar dapat diproses oleh algoritma machine learning. Namun, pada penelitian ini tidak dilakukan encoding terhadap fitur kategorikal karena seluruh fitur yang digunakan sebagai masukan clustering telah berbentuk numerik.
+Encoding merupakan proses mengubah data kategorikal menjadi representasi numerik agar dapat digunakan oleh algoritma machine learning. Namun, pada penelitian ini tidak dilakukan proses encoding karena seluruh sembilan fitur yang digunakan sebagai variabel masukan clustering telah berbentuk numerik, yaitu fitur rasio dan kepadatan hasil feature engineering.
 
-Kolom `Kabupaten_Kota` dan `Tahun` tetap dipertahankan sebagai metadata untuk mengidentifikasi wilayah dan periode pengamatan, tetapi tidak digunakan sebagai input algoritma clustering. Selain itu, variabel kategori wilayah seperti `tipe_wilayah` atau `is_kota` tidak digunakan dalam pemodelan. Dengan demikian, proses Label Encoding, One-Hot Encoding, maupun Ordinal Encoding tidak diterapkan.
+Kolom `Kabupaten_Kota` dan `Tahun` tetap dipertahankan sebagai metadata untuk mengidentifikasi wilayah dan periode pengamatan. Kedua kolom tersebut tidak digunakan sebagai variabel masukan dalam perhitungan clustering. `Kabupaten_Kota` merupakan identitas wilayah, sedangkan `Tahun` menunjukkan periode pengamatan. Mengubah kedua kolom tersebut menjadi angka melalui encoding tidak diperlukan karena dapat memberikan representasi numerik yang tidak mencerminkan besaran atau jarak substantif antarwilayah maupun antarperiode.
 
-**2. Penyetaraan Skala (Feature Scaling)**
+Dengan demikian, proses encoding seperti Label Encoding, One-Hot Encoding, dan Ordinal Encoding tidak diterapkan. Keputusan ini diambil karena variabel yang digunakan dalam pemodelan sudah memiliki representasi numerik yang sesuai dengan tujuan analisis.
 
-Penyetaraan skala dilakukan karena sembilan fitur clustering memiliki rentang nilai dan satuan yang berbeda. Beberapa fitur berupa rasio terhadap jumlah penduduk, sedangkan fitur lainnya berupa rasio berdasarkan jumlah kecamatan atau kepadatan fasilitas terhadap luas wilayah. Perbedaan skala tersebut dapat memengaruhi perhitungan jarak antarobservasi pada algoritma clustering, khususnya K-Means.
+#### 5.3.2 Scaling (Standardization)
 
-Metode yang digunakan adalah **StandardScaler**, yaitu teknik standardisasi yang mengubah nilai setiap fitur berdasarkan nilai rata-rata (*mean*) dan standar deviasi (*standard deviation*) pada data training.
+Standardisasi dilakukan untuk menyamakan skala pengukuran seluruh fitur sebelum digunakan dalam pemodelan clustering. Meskipun sembilan fitur telah berbentuk rasio dan kepadatan, masing-masing masih memiliki rentang nilai dan variasi yang berbeda. Perbedaan skala tersebut dapat menyebabkan fitur dengan rentang atau variasi nilai lebih besar memberikan pengaruh yang lebih dominan dalam perhitungan jarak.
+
+Untuk mengatasi permasalahan tersebut, penelitian ini menggunakan metode `StandardScaler` dari pustaka Scikit-learn. Metode ini melakukan standardisasi dengan mengurangi nilai setiap fitur menggunakan rata-rata fitur, kemudian membaginya dengan standar deviasi fitur yang bersangkutan.
 
 Standardisasi dilakukan menggunakan persamaan berikut:
 
@@ -473,38 +503,51 @@ Keterangan:
 - $\mu$ = nilai rata-rata (*mean*) fitur pada data training.
 - $\sigma$ = standar deviasi (*standard deviation*) fitur pada data training.
 
-Melalui proses ini, setiap fitur pada data training memiliki rata-rata mendekati 0 dan standar deviasi mendekati 1. StandardScaler dipilih agar setiap fitur memiliki skala yang sebanding sehingga fitur dengan rentang nilai lebih besar tidak secara otomatis mendominasi perhitungan jarak.
+Melalui proses tersebut, fitur pada data training memiliki rata-rata mendekati 0 dan standar deviasi populasi mendekati 1. Standardisasi ini bertujuan agar setiap fitur memiliki skala yang lebih sebanding sehingga tidak terjadi dominasi hanya karena perbedaan satuan atau rentang nilai.
 
-Hasil standardisasi selanjutnya digunakan sebagai masukan dalam proses pemodelan clustering.
+Pemilihan `StandardScaler` juga mempertimbangkan karakteristik algoritma clustering yang direncanakan. Algoritma berbasis jarak seperti K-Means sensitif terhadap perbedaan skala antarfitur. Oleh karena itu, standardisasi diperlukan agar perhitungan jarak dapat mempertimbangkan seluruh fitur secara lebih seimbang.
 
-**3. Pembagian Dataset (Data Splitting)**
+**Implementasi standardisasi:**
 
-Dataset dibagi menjadi tiga subset, yaitu data training, validation, dan testing. Pembagian dilakukan dengan pendekatan berbasis kelompok wilayah (*group-based splitting*) menggunakan atribut `Kabupaten_Kota` sebagai kelompok pembagian.
+Standardisasi dilakukan setelah data dibagi menjadi training, validation, dan test set. Objek `StandardScaler` hanya di-fit menggunakan data training untuk memperoleh nilai rata-rata dan standar deviasi masing-masing fitur. Parameter yang diperoleh kemudian digunakan untuk mentransformasikan validation dan test set.
 
-Pendekatan ini diterapkan agar seluruh data tahunan dari satu kabupaten/kota hanya berada pada satu subset. Dengan demikian, observasi dari wilayah yang sama tidak tersebar ke dalam data training, validation, dan testing secara bersamaan. Hal ini bertujuan mengurangi risiko kebocoran informasi antar-subset yang dapat memengaruhi evaluasi model.
+Tahapan implementasi yang dilakukan adalah:
 
-Pembagian dataset menghasilkan komposisi sebagai berikut.
+1. Membuat objek `StandardScaler`.
+2. Melakukan `fit_transform()` pada data training untuk menghitung parameter standardisasi sekaligus mentransformasikan fitur training.
+3. Melakukan `transform()` pada validation set menggunakan parameter yang diperoleh dari training set.
+4. Melakukan `transform()` pada test set menggunakan parameter training yang sama.
+5. Memeriksa hasil standardisasi untuk memastikan tidak terdapat nilai kosong maupun nilai tak hingga.
 
-| Subset | Jumlah Observasi | Jumlah Wilayah | Persentase |
-|---|---:|---:|---:|
-| Training | 208 | 26 | 68,42% |
-| Validation | 48 | 6 | 15,79% |
-| Testing | 48 | 6 | 15,79% |
-| **Total** | **304** | **38** | **100%** |
+Strategi tersebut diterapkan untuk mencegah data leakage, yaitu masuknya informasi dari validation atau test set ke dalam proses pembelajaran parameter preprocessing. Dengan demikian, informasi dari kedua subset tersebut tidak digunakan untuk menghitung rata-rata maupun standar deviasi scaler.
 
-Setiap wilayah memiliki delapan observasi tahunan selama periode 2018–2025. Oleh karena itu, pembagian dilakukan berdasarkan kelompok wilayah untuk mempertahankan seluruh rangkaian observasi tahunan dari setiap wilayah dalam subset yang sama.
+**Hasil standardisasi:**
 
-**4. Pencegahan Kebocoran Data (Data Leakage Prevention)**
+Berdasarkan proses pembagian data pada tahap sebelumnya, standardisasi diterapkan pada sembilan fitur dengan hasil sebagai berikut.
 
-Pencegahan data leakage dilakukan dengan memastikan bahwa proses pembelajaran parameter standardisasi hanya menggunakan data training. Parameter berupa nilai rata-rata dan standar deviasi setiap fitur dihitung menggunakan data training melalui proses `fit_transform()`.
+| Subset Data | Jumlah Observasi | Jumlah Fitur | Dimensi Setelah Standardisasi |
+|---|---:|---:|---|
+| Training | 208 | 9 | 208 × 9 |
+| Validation | 48 | 9 | 48 × 9 |
+| Test | 48 | 9 | 48 × 9 |
+| **Total** | **304** | **9** | **304 × 9** |
 
-Setelah parameter standardisasi diperoleh, parameter yang sama diterapkan pada data validation dan testing menggunakan proses `transform()`. Dengan demikian, informasi statistik dari data validation dan testing tidak digunakan dalam proses pembelajaran parameter standardisasi.
+Hasil pemeriksaan menunjukkan bahwa seluruh matriks hasil standardisasi memiliki jumlah fitur yang sesuai, tidak mengandung nilai kosong, dan seluruh nilainya bersifat finite. Pemeriksaan statistik pada data training juga dilakukan untuk memastikan rata-rata hasil standardisasi mendekati 0 dan standar deviasi populasi mendekati 1.
 
-Pendekatan ini bertujuan menjaga independensi data evaluasi sehingga proses pengujian model dapat memberikan gambaran yang lebih objektif terhadap kemampuan model dalam mengelompokkan data dari wilayah yang tidak digunakan pada proses training.
+Selain itu, seluruh 304 observasi juga ditransformasikan menggunakan objek scaler yang sebelumnya hanya di-fit pada data training. Proses ini dilakukan untuk menghasilkan dataset fitur terstandardisasi secara lengkap tanpa menghitung ulang parameter scaler menggunakan seluruh observasi.
 
-Secara keseluruhan, transformasi data menghasilkan tiga subset yang telah melalui proses standardisasi menggunakan parameter dari data training. Dataset hasil transformasi tersebut selanjutnya digunakan sebagai masukan untuk tahap pemodelan clustering menggunakan K-Means, Gaussian Mixture Model (GMM), dan Deep Autoencoder + Clustering.
+**Keputusan transformasi tambahan:**
 
-**[Jelaskan transformasi yang Anda lakukan]**
+Selain standardisasi, notebook menyediakan opsi transformasi `log1p` untuk menangani kemungkinan distribusi fitur yang menceng ke kanan. Namun, transformasi tersebut tidak diterapkan pada konfigurasi yang digunakan karena ditetapkan bahwa analisis distribusi dan skewness terlebih dahulu menjadi dasar pertimbangan transformasi. Pada implementasi saat ini, nilai `GUNAKAN_LOG1P` ditetapkan menjadi `False`, sehingga seluruh fitur tetap menggunakan nilai asli sebelum proses standardisasi.
+
+Dengan demikian, transformasi yang diterapkan pada penelitian ini hanya berupa standardisasi menggunakan `StandardScaler`, tanpa encoding dan tanpa transformasi logaritmik.
+
+#### 5.3.3 Ringkasan Data Transformation
+
+Berdasarkan proses transformasi data, dapat disimpulkan bahwa sembilan fitur numerik hasil feature engineering telah distandardisasi menggunakan `StandardScaler`. Proses encoding tidak dilakukan karena seluruh fitur masukan clustering telah berbentuk numerik, sedangkan kolom identitas wilayah dan tahun hanya digunakan sebagai metadata.
+
+Standardisasi dilakukan dengan menggunakan parameter yang diperoleh dari training set dan diterapkan secara konsisten pada validation set, test set, serta seluruh dataset. Pendekatan tersebut bertujuan menyamakan skala fitur sekaligus menghindari data leakage. Hasil akhirnya berupa matriks fitur terstandardisasi yang siap digunakan pada tahap pemodelan clustering.
+
 
 ### 5.4 Data Splitting
 
