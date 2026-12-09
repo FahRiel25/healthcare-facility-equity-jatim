@@ -1593,19 +1593,19 @@ Saran pengembangan untuk proyek selanjutnya:
 ** Centang Sesuai dengan saran anda **
 
 **Data:**
-- [ ] Mengumpulkan lebih banyak data
-- [ ] Menambah variasi data
-- [ ] Feature engineering lebih lanjut
+- [X] Mengumpulkan lebih banyak data
+- [X] Menambah variasi data
+- [X] Feature engineering lebih lanjut
 
 **Model:**
 - [ ] Mencoba arsitektur DL yang lebih kompleks
-- [ ] Hyperparameter tuning lebih ekstensif
-- [ ] Ensemble methods (combining models)
+- [X] Hyperparameter tuning lebih ekstensif
+- [X] Ensemble methods (combining models)
 - [ ] Transfer learning dengan model yang lebih besar
 
 **Deployment:**
 - [ ] Membuat API (Flask/FastAPI)
-- [ ] Membuat web application (Streamlit/Gradio)
+- [X] Membuat web application (Streamlit/Gradio)
 - [ ] Containerization dengan Docker
 - [ ] Deploy ke cloud (Heroku, GCP, AWS)
 
@@ -1620,7 +1620,7 @@ Saran pengembangan untuk proyek selanjutnya:
 
 ### 10.1 GitHub Repository
 
-**Link Repository:** [URL GitHub Anda]
+**Link Repository:** https://github.com/FahRiel25/healthcare-facility-equity-jatim 
 
 **Repository harus berisi:**
 - ✅ Notebook Jupyter/Colab dengan hasil running
@@ -1632,18 +1632,36 @@ Saran pengembangan untuk proyek selanjutnya:
 
 **Saran struktur folder (mengikuti lifecycle):**
 ```
-project/
-├── data/                 # [L] dataset (jangan upload jika besar)
+healthcare-facility-equity-jatim/
+├── data/
+│   └── processed/
+│       ├── output_03_model_design_advanced_ml.zip
+│       ├── output_03_model_design_baseline_ml.zip
+│       ├── output_04_deep_learning_design.zip
+│       ├── output_04_tuning_advanced.zip
+│       ├── output_04_tuning_baseline.zip
+│       └── output_05_deep_learning_optimization.zip
+├── docs/
+│   ├── Formulir Pengajuan Ide.md
+│   ├── image.png
+│   ├── image-1.png
+│   ├── image-2.png
+│   ├── image-3.png
+│   ├── image-4.png
+│   ├── image-5.png
+│   ├── Laporan_Proyek_ML_LMOP.md
+│   ├── minggu9.md
+│   └── Proposal Proyek Data Science_9.docx
 ├── notebooks/
-│   ├── 01_learning_problem_eda.ipynb      # [L]
-│   ├── 02_data_preparation.ipynb          # [L]
-│   ├── 03_model_design_baseline_ml.ipynb  # [M]
-│   ├── 04_deep_learning_optimization.ipynb# [M+O]
-│   └── 05_evaluation_comparison.ipynb     # [P]
-├── src/                  # script modular
-├── models/               # model tersimpan
-├── reports/figures/
-├── requirements.txt
+│   ├── 01_learning_problem_eda-v3.ipynb
+│   ├── 02_data_preparation.ipynb
+│   ├── 03_model_design_advanced_ml.ipynb
+│   ├── 03_model_design_baseline_ml.ipynb
+│   ├── 04_deep_learning_design.ipynb
+│   ├── 04_tuning_advanced_ml.ipynb
+│   ├── 04_tuning_baseline_ml.ipynb
+│   └── 05_deep_learning_optimization.ipynb
+├── .gitignore
 └── README.md
 ```
 
@@ -1672,10 +1690,10 @@ transformers==4.30.0  # untuk BERT, dll
 ```
 
 ### 10.3 Reproducibility Checklist
-- [ ] Random seed ditetapkan (misal 42) di semua library
-- [ ] Notebook dapat dijalankan ulang dari awal sampai akhir
-- [ ] Test set tidak dipakai saat training/tuning
-- [ ] Versi library tercatat
+- [X] Random seed ditetapkan (misal 42) di semua library
+- [X] Notebook dapat dijalankan ulang dari awal sampai akhir
+- [X] Test set tidak dipakai saat training/tuning
+- [X] Versi library tercatat
 
 ---
 
@@ -1754,20 +1772,34 @@ Referensi resmi: [Transforming our world: the 2030 Agenda for Sustainable Develo
 
 | Komponen | Isian Mahasiswa |
 |----------|-----------------|
-| Nama / NIM | [ ... ] |
-| Judul ide | [ ... ] |
-| SDG & target yang dipilih | [ ... ] |
-| Masalah nyata yang diangkat | [ ... ] |
-| Tugas ML (Target & jenis tugas) | [ ... ] |
-| Objective & metrik utama | [ ... ] |
-| Dataset (sumber, URL, ukuran, jenis data) | [ ... ] |
-| Rencana tiga model (baseline / advanced / deep learning) | [ ... ] |
-| Risiko & pertimbangan etika (bias, privasi) | [ ... ] |
-| Referensi awal (minimal 2) | [ ... ] |
+| Nama / NIM | [ DILA ALIF REGITA (244311010) | MUHSYAM FAHRIEL S. (244311021)  ] |
+| Judul ide | [ Analisis Dan Clustering Tingkat Kecukupan Fasilitas Kesehatan Di Kabupaten/Kota Provinsi Jawa Timur Menggunakan Machine Learning ] |
+| SDG & target yang dipilih | [ SDG 3 – Kehidupan Sehat dan Sejahtera (Good Health and Well-Being). | Target 3.8, yaitu mencapai cakupan kesehatan universal dan akses terhadap pelayanan kesehatan esensial yang berkualitas. Target 3.c juga berkaitan sebagai konteks penguatan tenaga kesehatan.] |
+| Masalah nyata yang diangkat | [ Ketersediaan fasilitas dan tenaga kesehatan tidak selalu sama antar kabupaten/kota. Perbedaan jumlah penduduk juga dapat menyebabkan jumlah fasilitas yang sama memiliki tingkat kecukupan relatif yang berbeda. ] |
+| Tugas ML (Target & jenis tugas) | [ - Unsupervised Learning berupa representasi fitur/ruang laten dan clustering (tanpa label target bawaan).
+
+- Pengelompokan wilayah dilakukan ke dalam beberapa klaster (seperti $k=2$ dan $k=3$) berdasarkan pola kemiripan indikator fasilitas kesehatan, tenaga kesehatan, kependudukan, dan luas wilayah.
+
+- Clustering dilakukan terhadap data kabupaten/kota di Provinsi Jawa Timur untuk mengidentifikasi pola kelompok wilayah secara objektif berdasarkan struktur data. ] |
+| Objective & metrik utama | [ Model dioptimasi untuk mempelajari representasi data dan meminimalkan kesalahan rekonstruksi (reconstruction error, seperti MSE) melalui fungsi loss yang sesuai dengan arsitektur autoencoder maupun algoritma clustering yang digunakan. Kualitas pengelompokan dievaluasi menggunakan Silhouette Score dan Davies–Bouldin Index (DBI) sebagai metrik utama clustering, serta jumlah klaster aktif (active clusters) dan reconstruction error (MSE) sebagai metrik pendukung untuk menilai stabilitas dan generalisasi lintas wilayah. ] |
+| Dataset (sumber, URL, ukuran, jenis data) | [ - [Jumlah Rumah Sakit Umum, Rumah Sakit Khusus, Puskesmas, Klinik Pratama, dan Posyandu Menurut Kabupaten/Kota di Provinsi Jawa Timur](https://jatim.bps.go.id/id/statistics-table/3/YmlzemNGUkNVblZLVVhOblREWnZXbkEzWld0eVVUMDkjMw==/jumlah-rumah-sakit-umum--rumah-sakit-khusus--puskesmas--klinik-pratama--dan-posyandu-menurut-kabupaten-kota-di-provinsi-jawa-timur--2022.html?year=2025) <br/> **Ukuran:** 304 baris observasi (38 Kab/Kota × 8 tahun) × 6 kolom atribut. <br/> **Jenis data:** Tabular numerik (Data Sekunder). <br/> **Timeline data:** 2018–2025. <br/><br/> - [Jumlah Tenaga Kesehatan Menurut Kabupaten/Kota di Provinsi Jawa Timur](https://jatim.bps.go.id/id/statistics-table/3/YVdwSFJHRjRVVkJqWlRWRU9EQkhNVFY0UjB4VVVUMDkjMw==/jumlah-tenaga-kesehatan-menurut-kabupaten-kota-di-provinsi-jawa-timur--2019.html?year=2025) <br/> **Ukuran:** 304 baris observasi (38 Kab/Kota × 8 tahun) × multi-kolom (jenis tenaga kesehatan). <br/> **Jenis data:** Tabular numerik (Data Sekunder). <br/> **Timeline data:** 2018–2025. <br/><br/> - [Jumlah Penduduk, Laju Pertumbuhan Penduduk, Distribusi Persentase Penduduk, Kepadatan Penduduk, Rasio Jenis Kelamin Penduduk Menurut Kabupaten/Kota di Provinsi Jawa Timur](https://jatim.bps.go.id/id/statistics-table/3/V1ZSbFRUY3lTbFpEYTNsVWNGcDZjek53YkhsNFFUMDkjMw%3D%3D/penduduk--laju-pertumbuhan-penduduk--distribusi-persentase-penduduk--kepadatan-penduduk--rasio-jenis-kelamin-penduduk-menurut-kabupaten-kota-di-provinsi-jawa-timur--2024.html?year=2025&utm_source=chatgpt.com) <br/> **Ukuran:** 304 baris observasi (38 Kab/Kota × 8 tahun) × 6 kolom indikator. <br/> **Jenis data:** Tabular numerik (Data Sekunder). <br/> **Timeline data:** 2018–2025. <br/><br/> - [Luas Wilayah Menurut Kabupaten Kota di Provinsi Jawa Timur](https://batukota.bps.go.id/id/statistics-table/1/MTMxNiMx/luas-wilayah-menurut-kabupaten-kota-di-provinsi-jawa-timur--2021.html) <br/> **Ukuran:** 38 baris observasi × 2 kolom. <br/> **Jenis data:** Tabular numerik (Data Sekunder). <br/> **Timeline data:** 2021 (Statis).  ] |
+| Rencana tiga model (baseline / advanced / deep learning) | [ - Model Baseline Unsupervised (seperti K-Means / PCA + Clustering atau model baseline awal) sebagai acuan dasar untuk melihat struktur pengelompokan awal antarwilayah tanpa reduksi non-linear yang kompleks.
+
+- Model Advanced / Clustering Lanjutan (seperti Agglomerative / Gaussian Mixture / clustering berbasis fitur terstandarisasi) untuk membandingkan bentuk batas klaster dan stabilitas kelompok.
+
+- Deep Autoencoder + Latent Space Clustering sebagai model deep learning yang memampatkan fitur ke ruang laten berdimensi rendah lalu mengelompokkan representasi laten tersebut. Optimasi dilakukan melalui pengaturan learning rate, dimensi bottleneck, batch size, dan regularisasi (Dropout / L2), serta dievaluasi menggunakan skema pemisahan wilayah (GroupKFold dan validation). ] |
+| Risiko & pertimbangan etika (bias, privasi) | [ Risiko utama meliputi ketidaklengkapan data fasilitas kesehatan dan tenaga kesehatan antarwilayah, potensi overfitting atau cluster collapse pada jumlah klaster tertentu, serta bias skala akibat perbedaan karakteristik kabupaten dan kota. Karena pendekatan ini bersifat unsupervised, interpretasi tiap klaster harus mengacu pada profil fitur aktual wilayah secara transparan agar tidak disalahartikan sebagai label mutlak atau penilaian langsung atas kualitas layanan kesehatan. Data yang digunakan berupa data agregat wilayah sehingga tidak melibatkan identitas pribadi pasien, dan hasilnya ditujukan sebagai informasi pendukung analisis pemerataan fasilitas kesehatan. ] |
+| Referensi awal (minimal 2) | [ Hinton, G. E., & Salakhutdinov, R. R. (2006). Reducing the dimensionality of data with neural networks. Science, 313(5786), 504–507. https://doi.org/10.1126/science.1127647
+
+Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. Journal of Computational and Applied Mathematics, 20, 53–65. https://doi.org/10.1016/0377-0427(87)90125-7
+
+Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. MIT Press. https://www.deeplearningbook.org/
+
+United Nations Department of Economic and Social Affairs. (n.d.). Goal 3: Ensure healthy lives and promote well-being for all at all ages. https://sdgs.un.org/goals/goal3 ] |
 
 **Kriteria persetujuan dosen:**
-- [ ] Ide berasal dari mahasiswa dan tidak duplikat
-- [ ] Selaras jelas dengan satu SDG dan targetnya
-- [ ] Dapat dirumuskan sebagai masalah ML dengan target yang jelas
-- [ ] Dataset tersedia, legal/etis digunakan, dan cukup besar
-- [ ] Layak untuk tiga model termasuk deep learning dalam 6 minggu
+- [X] Ide berasal dari mahasiswa dan tidak duplikat
+- [X] Selaras jelas dengan satu SDG dan targetnya
+- [X] Dapat dirumuskan sebagai masalah ML dengan target yang jelas
+- [X] Dataset tersedia, legal/etis digunakan, dan cukup besar
+- [X] Layak untuk tiga model termasuk deep learning dalam 6 minggu
