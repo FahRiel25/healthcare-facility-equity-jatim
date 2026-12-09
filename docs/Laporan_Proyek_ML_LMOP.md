@@ -551,51 +551,108 @@ Standardisasi dilakukan dengan menggunakan parameter yang diperoleh dari trainin
 
 ### 5.4 Data Splitting
 
-**Strategi pembagian data:**
+Data splitting dilakukan untuk membagi dataset menjadi tiga subset, yaitu training set, validation set, dan test set. Pembagian data bertujuan untuk menyediakan data yang digunakan dalam pengembangan model, pemilihan model, serta evaluasi akhir terhadap kemampuan generalisasi model pada data yang belum digunakan selama proses pengembangan.
 
-```text
-Menggunakan Group-Based Splitting berdasarkan Kabupaten_Kota:
-- Training set: 68,42% (208 observasi — 26 Kabupaten/Kota)
-- Validation set: 15,79% (48 observasi — 6 Kabupaten/Kota)
-- Test set: 15,79% (48 observasi — 6 Kabupaten/Kota)
-- Random state: 42 untuk reproducibility
-```
+Dataset penelitian terdiri atas 304 observasi yang mencakup 38 kabupaten/kota di Provinsi Jawa Timur selama periode 2018–2025. Setiap kabupaten/kota memiliki delapan observasi tahunan. Karena observasi dari wilayah yang sama memiliki keterkaitan berdasarkan identitas wilayah dan periode pengamatan, pembagian data tidak dilakukan secara acak berdasarkan baris, melainkan menggunakan pendekatan **Group-based Data Splitting** dengan kabupaten/kota sebagai kelompok (*group*).
 
-**Penjelasan:** Pembagian dataset dilakukan dalam dua tahap menggunakan fungsi `GroupShuffleSplit` dengan `Kabupaten_Kota` sebagai variabel pengelompokan. Tahap pertama memisahkan 6 Kabupaten/Kota (48 observasi) sebagai test set dan 32 Kabupaten/Kota sebagai data sementara. Selanjutnya, data sementara dibagi menjadi 26 Kabupaten/Kota (208 observasi) untuk training set dan 6 Kabupaten/Kota (48 observasi) untuk validation set. Proses pembagian menggunakan `random_state=42` agar hasilnya konsisten dan dapat diulang.
+#### 5.4.1 Strategi Pembagian Data
 
-Metode Group-Based Splitting diterapkan agar seluruh data dari satu Kabupaten/Kota hanya berada dalam satu subset. Dengan demikian, delapan observasi tahunan dari setiap wilayah tidak tersebar ke subset yang berbeda sehingga dapat mengurangi risiko data leakage dan menguji kemampuan model dalam mengelompokkan wilayah yang belum pernah digunakan selama pelatihan.
+Penelitian ini menggunakan metode `GroupShuffleSplit` dari pustaka Scikit-learn. Metode tersebut memungkinkan pembagian data berdasarkan kelompok sehingga seluruh observasi yang berasal dari satu kelompok ditempatkan pada subset yang sama.
 
-Pembagian dilakukan sebelum proses feature scaling untuk mencegah data leakage. StandardScaler dilatih menggunakan training set, kemudian diterapkan pada validation set dan test set. Validation set digunakan untuk membantu pemilihan konfigurasi dan jumlah klaster optimal, sedangkan test set digunakan untuk evaluasi akhir model.
+Variabel `Kabupaten_Kota` digunakan sebagai identitas kelompok (*group*), sedangkan sembilan fitur hasil feature engineering digunakan sebagai variabel masukan clustering. Dengan pendekatan tersebut, seluruh data tahunan dari satu kabupaten/kota tetap berada dalam satu subset dan tidak tersebar ke subset lainnya.
 
-**[Jelaskan strategi splitting Anda dan alasannya]**
+Pembagian dilakukan dalam dua tahap:
+
+1. **Pemisahan Test Set**
+
+   Sebanyak enam kabupaten/kota dipisahkan terlebih dahulu sebagai test set. Pemisahan ini dilakukan menggunakan `GroupShuffleSplit` dengan `test_size=6` dan `random_state=42`.
+
+2. **Pemisahan Training dan Validation Set**
+
+   Dari 32 kabupaten/kota yang tersisa, enam kabupaten/kota dipisahkan sebagai validation set. Sebanyak 26 kabupaten/kota lainnya digunakan sebagai training set. Proses ini juga menggunakan `GroupShuffleSplit` dengan `test_size=6` dan `random_state=42`.
+
+Parameter `random_state=42` digunakan untuk memastikan pembagian kelompok dapat direproduksi ketika proses dijalankan kembali dengan data dan konfigurasi yang sama.
+
+#### 5.4.2 Hasil Pembagian Data
+
+Berdasarkan proses pembagian tersebut, diperoleh hasil sebagai berikut.
+
+| Subset Data | Jumlah Wilayah | Persentase Wilayah | Jumlah Observasi | Persentase Observasi |
+|---|---:|---:|---:|---:|
+| Training | 26 | 68,42% | 208 | 68,42% |
+| Validation | 6 | 15,79% | 48 | 15,79% |
+| Test | 6 | 15,79% | 48 | 15,79% |
+| **Total** | **38** | **100%** | **304** | **100%** |
+
+Setiap kabupaten/kota menyumbangkan delapan observasi tahunan secara utuh ke dalam salah satu subset. Dengan demikian, training set terdiri atas 26 wilayah atau 208 observasi, validation set terdiri atas enam wilayah atau 48 observasi, sedangkan test set terdiri atas enam wilayah atau 48 observasi.
+
+Persentase pada tabel dihitung berdasarkan jumlah wilayah maupun jumlah observasi terhadap keseluruhan dataset. Karena setiap wilayah memiliki delapan observasi tahunan, persentase pembagian wilayah dan observasi menghasilkan proporsi yang sama.
+
+#### 5.4.3 Alasan Pemilihan Strategi Group-based Splitting
+
+Pemilihan Group-based Data Splitting didasarkan pada struktur dataset yang berbentuk data panel, yaitu pengamatan terhadap unit wilayah yang sama selama beberapa periode waktu.
+
+Apabila pembagian dilakukan secara acak berdasarkan baris, observasi dari kabupaten/kota yang sama dapat masuk ke training dan test set secara bersamaan. Kondisi tersebut berpotensi menyebabkan informasi karakteristik wilayah yang sama muncul pada data pelatihan maupun data pengujian.
+
+Untuk menghindari kondisi tersebut, seluruh observasi dari satu kabupaten/kota ditempatkan hanya pada satu subset. Strategi ini memiliki beberapa tujuan:
+
+1. **Mencegah kebocoran identitas wilayah:** seluruh observasi dari kabupaten/kota yang sama tidak tersebar ke subset yang berbeda.
+2. **Mempertahankan kelengkapan data temporal:** delapan tahun pengamatan dari setiap kabupaten/kota tetap berada dalam subset yang sama.
+3. **Menguji kemampuan generalisasi antarwilayah:** model dikembangkan menggunakan wilayah pada training set dan dievaluasi menggunakan wilayah berbeda pada validation serta test set.
+4. **Menjaga independensi kelompok antar-subset:** tidak terdapat kabupaten/kota yang sama pada training, validation, dan test set.
+
+Dengan strategi tersebut, skenario evaluasi yang digunakan dalam penelitian ini berfokus pada kemampuan model mengenali pola pengelompokan pada kabupaten/kota yang tidak disertakan dalam proses pengembangan model, bukan untuk memprediksi periode tahun berikutnya.
+
+#### 5.4.4 Penggunaan Training, Validation, dan Test Set
+
+Masing-masing subset memiliki fungsi yang berbeda dalam tahapan pengembangan model.
+
+- **Training Set:** digunakan sebagai data utama dalam proses pengembangan model dan pembelajaran pola clustering. Data ini juga digunakan untuk menghitung parameter standardisasi menggunakan `StandardScaler`.
+- **Validation Set:** digunakan selama pengembangan model untuk membandingkan konfigurasi, mengevaluasi hasil sementara, dan membantu menentukan konfigurasi model yang akan dipilih.
+- **Test Set:** disimpan untuk evaluasi akhir setelah proses pengembangan dan pemilihan model selesai. Data ini tidak digunakan untuk menentukan parameter preprocessing maupun melakukan penyesuaian model selama tahap pengembangan.
+
+Pemisahan fungsi ketiga subset tersebut dilakukan untuk mengurangi risiko evaluasi yang terlalu optimistis akibat penggunaan data yang sama dalam pengembangan dan pengujian model.
+
+Selain itu, standardisasi dilakukan dengan cara melakukan `fit` pada training set, kemudian menggunakan parameter yang sama untuk mentransformasikan validation dan test set. Prosedur tersebut diterapkan untuk mencegah data leakage dari validation maupun test set ke proses preprocessing.
+
+**Ringkasan hasil data splitting:**
+
+Berdasarkan proses Group-based Data Splitting, dataset sebanyak 304 observasi berhasil dibagi menjadi training set sebanyak 208 observasi, validation set sebanyak 48 observasi, dan test set sebanyak 48 observasi. Ketiga subset mencakup 26, 6, dan 6 kabupaten/kota secara berurutan.
+
+Hasil validasi pada notebook menunjukkan bahwa tidak terdapat kabupaten/kota yang tumpang tindih antar-subset dan setiap kabupaten/kota tetap memiliki delapan tahun pengamatan secara lengkap. Dengan demikian, pembagian data berhasil mempertahankan struktur kelompok wilayah dan menghasilkan subset yang digunakan untuk proses pengembangan serta evaluasi model clustering.
 
 ### 5.5 Data Balancing (jika diperlukan)
-**Teknik yang digunakan:**
-- SMOTE (Synthetic Minority Over-sampling Technique)
-- Random Undersampling
-- Class weights
-- Ensemble sampling
+Pada penelitian ini, proses data balancing tidak diterapkan karena pendekatan machine learning yang digunakan adalah unsupervised learning dengan metode clustering. Dataset yang digunakan tidak memiliki label kelas atau variabel target kategorikal yang menunjukkan kelompok tertentu sebelum proses pemodelan dilakukan.
 
-**[Jelaskan jika Anda melakukan data balancing]**
+Teknik balancing seperti SMOTE dan Random Undersampling umumnya digunakan untuk menangani ketidakseimbangan distribusi kelas pada permasalahan supervised learning, khususnya klasifikasi. Oleh karena itu, penerapan teknik tersebut tidak relevan dengan karakteristik dataset dan tujuan penelitian ini.
+
+Selain itu, proses balancing sebelum clustering berpotensi mengubah distribusi alami data sehingga dapat memengaruhi struktur dan pola pengelompokan yang dihasilkan oleh algoritma. Dengan demikian, seluruh data yang telah melalui tahapan data cleaning, feature engineering, data transformation, dan data splitting dipertahankan tanpa penerapan teknik data balancing
 
 ### 5.6 Ringkasan Data Preparation
 
-**5.6.1 Apa yang dilakukan**
-Proses data preparation dilakukan dengan membersihkan dan mengintegrasikan empat kelompok dataset dari BPS dan Dinas Kesehatan Jawa Timur periode 2018–2025 menjadi dataset utama berisi 304 baris dan 12 kolom. Tahapan selanjutnya meliputi penyeragaman nama 38 kabupaten/kota, penyamaan satuan jumlah penduduk ke dalam jiwa, serta pembentukan sembilan fitur rasio dan kepadatan fasilitas kesehatan. Kesembilan fitur tersebut kemudian diperiksa melalui analisis distribusi, outlier, dan korelasi sebelum digunakan dalam proses clustering.
+Tahap data preparation dilakukan untuk menghasilkan dataset yang bersih, konsisten, dan siap digunakan dalam proses pemodelan clustering. Proses ini mencakup data cleaning, feature engineering, data transformation, data splitting, pemeriksaan distribusi, deteksi kandidat outlier, analisis korelasi, standardisasi, serta penyimpanan hasil preprocessing.
 
-Dataset dibagi menggunakan Group-Based Splitting menjadi Training Set (208 observasi), Validation Set (48 observasi), dan Test Set (48 observasi). Selanjutnya, dilakukan standardisasi fitur menggunakan StandardScaler.   
+Ringkasan setiap tahapan dijelaskan berdasarkan apa yang dilakukan, alasan pelaksanaan, dan bagaimana implementasinya sebagai berikut.
 
-**5.6.1 Mengapa penting**
-Pembersihan dan penyeragaman data diperlukan untuk menjaga konsistensi informasi antarwilayah dan tahun. Pembentukan fitur rasio dan kepadatan memungkinkan kondisi fasilitas kesehatan dibandingkan secara lebih proporsional dengan mempertimbangkan jumlah penduduk, jumlah kecamatan, dan luas wilayah.
+| Tahapan | Apa yang dilakukan | Mengapa dilakukan | Bagaimana dilakukan |
+|---|---|---|---|
+| **Data Cleaning** | Membersihkan dan mengintegrasikan empat kelompok dataset, yaitu fasilitas kesehatan, tempat tidur rumah sakit, tenaga kesehatan, dan demografi. | Memastikan data memiliki format, satuan, dan identitas wilayah-tahun yang konsisten sehingga dapat digabungkan tanpa kesalahan. | Melakukan seleksi kolom, normalisasi nama kabupaten/kota, konversi tipe data, penyesuaian satuan jumlah penduduk, penanganan simbol data, validasi duplikasi, serta integrasi berdasarkan kabupaten/kota dan tahun. |
+| **Feature Engineering** | Membentuk sembilan fitur baru berupa rasio dan kepadatan fasilitas serta tenaga kesehatan. | Menghasilkan indikator yang lebih representatif untuk membandingkan ketersediaan layanan kesehatan antarwilayah dengan mempertimbangkan perbedaan jumlah penduduk, jumlah kecamatan, dan luas wilayah. | Menghitung rasio tempat tidur rumah sakit, dokter, perawat, bidan, Puskesmas, dan Posyandu terhadap jumlah penduduk, jumlah kecamatan, serta kepadatan fasilitas per 100 km². |
+| **Data Splitting** | Membagi 304 observasi menjadi training, validation, dan test set berdasarkan kelompok kabupaten/kota. | Mencegah kebocoran identitas wilayah (*data leakage*) akibat observasi dari kabupaten/kota yang sama tersebar pada beberapa subset. | Menggunakan `GroupShuffleSplit` dengan pembagian 26 wilayah training (208 observasi), 6 wilayah validation (48 observasi), dan 6 wilayah test (48 observasi), serta `random_state=42`. |
+| **Analisis Distribusi** | Memeriksa distribusi dan tingkat kemencengan dari sembilan fitur. | Memahami karakteristik distribusi setiap fitur sebelum menentukan apakah diperlukan transformasi tambahan. | Menghitung nilai skewness dan menggunakan histogram serta boxplot pada training set. |
+| **Deteksi Outlier** | Mengidentifikasi kandidat nilai ekstrem pada setiap fitur. | Mengetahui keberadaan nilai yang jauh dari distribusi umum tanpa langsung menganggapnya sebagai kesalahan data. | Menggunakan metode Interquartile Range (IQR) pada training set, kemudian memeriksa nilai ekstrem berdasarkan wilayah dan tahun. Kandidat outlier tidak dihapus secara otomatis. |
+| **Analisis Korelasi dan Seleksi Fitur** | Menganalisis hubungan antarfitur dan menetapkan sembilan fitur yang digunakan dalam clustering. | Mengidentifikasi kemungkinan redundansi antarfitur sekaligus mempertahankan indikator yang memiliki makna substantif terhadap ketersediaan layanan kesehatan. | Menghitung korelasi Pearson dan Spearman pada training set. Seluruh sembilan fitur tetap dipertahankan karena korelasi tinggi tidak secara otomatis menjadi alasan untuk menghapus fitur. |
+| **Data Transformation** | Melakukan standardisasi terhadap sembilan fitur numerik. | Menyamakan skala antarfitur agar variabel dengan rentang nilai besar tidak mendominasi perhitungan jarak dalam algoritma clustering. | Menggunakan `StandardScaler` yang di-fit pada training set. Parameter hasil fitting kemudian digunakan untuk mentransformasikan validation dan test set. Transformasi log1p tidak diterapkan pada konfigurasi akhir. |
+| **Data Balancing** | Tidak melakukan proses data balancing. | Dataset menggunakan pendekatan unsupervised learning dan tidak memiliki label kelas awal yang perlu diseimbangkan. | Tidak menerapkan SMOTE, Random Undersampling, maupun teknik balancing lainnya agar distribusi alami data tetap dipertahankan. |
+| **Validasi dan Ekspor** | Memeriksa hasil akhir preprocessing dan menyimpan dataset serta artefak yang diperlukan untuk pemodelan. | Memastikan data siap digunakan, konsisten antar-subset, dan proses preprocessing dapat direproduksi pada tahap pemodelan berikutnya. | Memvalidasi jumlah observasi, kesesuaian fitur, ketiadaan missing value dan nilai tak hingga pada hasil standardisasi, serta menyimpan dataset, metadata, hasil diagnostik, dan objek scaler dalam format CSV dan ZIP. |
 
-Pembagian data berdasarkan kabupaten/kota dilakukan untuk mencegah observasi dari wilayah yang sama tersebar ke subset berbeda sehingga mengurangi risiko data leakage. Sementara itu, StandardScaler digunakan untuk menyamakan skala fitur karena perbedaan rentang nilai dapat memengaruhi hasil pengelompokan, khususnya pada algoritma K-Means dan GMM.   
+Berdasarkan seluruh tahapan tersebut, diperoleh dataset utama yang terdiri dari 304 observasi dari 38 kabupaten/kota selama periode 2018–2025. Dari dataset utama yang memiliki 12 kolom, proses feature engineering menghasilkan sembilan fitur numerik yang digunakan sebagai input clustering, sedangkan identitas kabupaten/kota dan tahun dipertahankan sebagai metadata.
 
-**5.6.3 Bagaimana implementasinya**
-Seluruh proses dijalankan menggunakan Python dengan pustaka pandas, NumPy, dan scikit-learn pada notebook 02_data_preparation_clustering_final_revisi(1).ipynb. Data dibersihkan melalui seleksi kolom, normalisasi nama wilayah, konversi tipe data, validasi data, dan penggabungan menggunakan pd.merge().
+Pembagian data menghasilkan 208 observasi untuk training set, 48 observasi untuk validation set, dan 48 observasi untuk test set. Seluruh subset memiliki sembilan fitur yang sama dan tidak memiliki wilayah yang saling tumpang tindih. Standardisasi dilakukan menggunakan parameter yang diperoleh dari training set untuk menghindari data leakage.
 
-Feature engineering dilakukan dengan menghitung sembilan indikator rasio dan kepadatan berdasarkan jumlah fasilitas kesehatan, tenaga kesehatan, penduduk, kecamatan, dan luas wilayah. Pembagian data menggunakan GroupShuffleSplit dengan random_state=42 berdasarkan kolom Kabupaten_Kota. StandardScaler kemudian di-fit menggunakan Training Set dan diterapkan pada Validation Set serta Test Set.
+Dengan demikian, tahap data preparation menghasilkan dataset yang telah melalui proses pembersihan, integrasi, pembentukan fitur, pemeriksaan karakteristik data, pembagian subset, dan standardisasi. Dataset tersebut selanjutnya digunakan sebagai dasar dalam tahap perancangan dan pengembangan model clustering.
 
-Hasil akhir proses data preparation, termasuk dataset bersih, fitur clustering, hasil pembagian data, hasil standardisasi, analisis diagnostik, dan objek scaler, disimpan dalam file hasil_data_preparation_clustering_FINAL.zip untuk digunakan pada tahap pemodelan berikutnya. 
+**Catatan:** Tahap data preparation ini belum mencakup pelatihan algoritma clustering, penentuan jumlah cluster, maupun evaluasi hasil pengelompokan. Seluruh proses tersebut dilakukan pada tahap modeling berikutnya.
 
 ---
 
@@ -607,22 +664,97 @@ Hasil akhir proses data preparation, termasuk dataset bersih, fitur clustering, 
 
 #### 6.1.1 Deskripsi Model  **[M]**
 
-**Nama Model:** K-Means Clustering  
-**Teori Singkat:**  
-K-Means membagi data ke dalam K kelompok (cluster) dengan menentukan K titik pusat (centroid), lalu memasukkan setiap observasi ke kelompok dengan jarak Euclidean terdekat terhadap centroid-nya. Posisi centroid diperbarui secara berulang dari nilai rata-rata anggotanya hingga konvergen.  
+**Nama Model:** K-Means Clustering
 
-**Alasan Pemilihan:**  
-Dataset BPS dan Dinkes Jawa Timur (2018–2025) belum memiliki label kategori baku lintas indikator, sehingga unsupervised clustering menjadi pendekatan paling tepat. K-Means dipilih sebagai baseline karena cepat, sederhana, dan titik pusatnya mudah dibaca untuk memetakan tingkat kecukupan fasilitas kesehatan wilayah.
+**Teori Singkat:**
+
+K-Means merupakan salah satu algoritma *unsupervised learning* yang digunakan untuk melakukan pengelompokan data (*clustering*) berdasarkan kemiripan karakteristik antarobservasi. Algoritma ini membagi sejumlah observasi ke dalam sejumlah cluster yang telah ditentukan sebelumnya, dengan setiap cluster direpresentasikan oleh sebuah titik pusat yang disebut *centroid*.
+
+Proses kerja K-Means dilakukan secara iteratif melalui beberapa tahapan. Pertama, algoritma menentukan sejumlah centroid awal berdasarkan jumlah cluster yang ditetapkan. Kedua, setiap observasi ditempatkan ke cluster dengan centroid terdekat berdasarkan jarak Euclidean. Ketiga, posisi centroid diperbarui dengan menghitung rata-rata seluruh observasi yang menjadi anggota masing-masing cluster. Proses tersebut dilakukan secara berulang sampai posisi centroid tidak mengalami perubahan yang berarti atau algoritma mencapai batas iterasi yang ditentukan.
+
+Tujuan utama K-Means adalah meminimalkan variasi di dalam masing-masing cluster (*within-cluster sum of squares* atau WCSS), sehingga observasi yang memiliki karakteristik serupa cenderung berada dalam kelompok yang sama. Fungsi objektif K-Means dapat dinyatakan sebagai berikut:
+
+$$
+J = \sum_{i=1}^{n}\sum_{j=1}^{k} r_{ij}
+\left\|x_i-\mu_j\right\|_2^2
+$$
+
+Keterangan:
+- \(J\) = total nilai *within-cluster sum of squares*.
+- \(n\) = jumlah seluruh observasi.
+- \(k\) = jumlah cluster.
+- \(x_i\) = observasi ke-\(i\).
+- \(\mu_j\) = centroid cluster ke-\(j\).
+- \(r_{ij}\) = indikator keanggotaan observasi ke-\(i\) pada cluster ke-\(j\), bernilai 1 apabila observasi menjadi anggota cluster tersebut dan 0 jika tidak.
+
+Dalam penelitian ini, K-Means digunakan untuk mengelompokkan observasi kabupaten/kota berdasarkan pola ketersediaan fasilitas dan tenaga kesehatan di Provinsi Jawa Timur selama periode 2018–2025.
+
+**Alasan Pemilihan:**
+
+K-Means dipilih sebagai model baseline karena sesuai dengan karakteristik dan tujuan analisis dataset penelitian. Dataset yang digunakan berbentuk tabular dengan sembilan fitur numerik hasil *feature engineering*, yang merepresentasikan rasio dan kepadatan fasilitas serta tenaga kesehatan. Seluruh fitur tersebut telah melalui proses standardisasi menggunakan `StandardScaler` sehingga memiliki skala yang sebanding untuk perhitungan jarak.
+
+Selain itu, penelitian ini menggunakan pendekatan *unsupervised learning* karena tidak memiliki label kelas awal yang menunjukkan kategori ketersediaan fasilitas kesehatan pada setiap observasi. Oleh karena itu, K-Means dapat digunakan untuk menemukan pola pengelompokan secara otomatis berdasarkan kemiripan karakteristik antarwilayah dan tahun pengamatan.
+
+K-Means juga dipilih karena memiliki mekanisme yang relatif sederhana, efisien untuk ukuran dataset penelitian yang terdiri dari 208 observasi training, serta menghasilkan centroid yang dapat digunakan untuk menganalisis karakteristik setiap kelompok. Hal ini memudahkan proses interpretasi hasil clustering berdasarkan sembilan fitur yang digunakan.
+
+Sebagai model baseline, K-Means memberikan pendekatan awal yang dapat dijadikan pembanding bagi model advanced, yaitu Gaussian Mixture Model (GMM). Perbandingan tersebut diperlukan untuk mengetahui apakah pendekatan clustering berbasis centroid dan jarak Euclidean sudah mampu menggambarkan pola data dengan baik atau diperlukan pendekatan probabilistik yang lebih fleksibel.
+
+Meskipun demikian, K-Means memiliki keterbatasan karena cenderung bekerja lebih baik pada cluster yang kompak dan relatif berbentuk bulat. Algoritma ini juga sensitif terhadap inisialisasi centroid dan keberadaan nilai ekstrem. Oleh karena itu, hasil pengelompokan K-Means perlu dievaluasi menggunakan metrik internal clustering dan dibandingkan dengan model lainnya sebelum menentukan pendekatan yang paling sesuai.
 
 #### 6.1.2 Hypothesis Space & Inductive Bias  **[M]**
 
-- **Model family / arsitektur:** Centroid-based Partitioning Clustering (pengelompokan berbasis titik pusat).
-- **Hypothesis space:** Pembagian ruang fitur berdimensi 19 menjadi K kelompok berdasarkan jarak terdekat ke masing-masing centroid, dengan batas pemisah berupa garis lurus (hyperplane).
-- **Inductive bias / asumsi:** Mengasumsikan setiap klaster berbentuk bulat dengan ukuran dan tingkat penyebaran data yang relatif sama di sekitar centroid-nya.
-- **Implikasi terhadap dataset Anda:** Cocok sebagai tolak ukur awal pada 19 fitur numerik kontinu yang sudah diskalakan dengan RobustScaler, namun kurang fleksibel jika bentuk klaster antar kabupaten dan kota memanjang atau memiliki kepadatan berbeda.
+**Model Family / Arsitektur:**
+
+K-Means termasuk dalam keluarga algoritma *partition-based clustering* atau pengelompokan berbasis partisi. Algoritma ini menggunakan pendekatan berbasis centroid (*centroid-based clustering*), yaitu membagi observasi ke dalam sejumlah cluster berdasarkan kedekatan jarak terhadap titik pusat masing-masing cluster.
+
+Pada penelitian ini, K-Means bekerja pada ruang fitur berdimensi sembilan yang terdiri atas rasio dan kepadatan fasilitas serta tenaga kesehatan. Setiap observasi direpresentasikan sebagai sebuah vektor numerik yang kemudian dikelompokkan berdasarkan jarak Euclidean terhadap centroid.
+
+**Hypothesis Space:**
+
+*Hypothesis space* K-Means merupakan himpunan seluruh kemungkinan partisi data menjadi sejumlah cluster tertentu beserta posisi centroid yang dapat dibentuk dalam ruang fitur sembilan dimensi.
+
+Untuk setiap jumlah cluster (\(k\)), model berusaha menemukan konfigurasi centroid dan pembagian keanggotaan observasi yang menghasilkan nilai *within-cluster sum of squares* (WCSS) sekecil mungkin. Setiap observasi ditempatkan pada cluster dengan centroid terdekat sehingga terbentuk batas pengelompokan berdasarkan kedekatan jarak.
+
+Berbeda dengan model *supervised learning*, K-Means tidak mempelajari fungsi untuk memprediksi label target. Model ini mencari struktur kelompok berdasarkan kemiripan karakteristik antarobservasi tanpa membutuhkan label kelas yang telah ditentukan sebelumnya.
+
+Dalam eksperimen ini, ruang kemungkinan pengelompokan dieksplorasi melalui lima kandidat jumlah cluster, yaitu \(k = 2, 3, 4, 5,\) dan \(6\). Setiap kandidat menghasilkan kemungkinan partisi yang berbeda dan dievaluasi menggunakan metrik internal clustering pada training dan validation set.
+
+**Inductive Bias / Asumsi:**
+
+K-Means memiliki beberapa asumsi atau kecenderungan bawaan (*inductive bias*) yang memengaruhi pola pengelompokan yang dihasilkan, yaitu:
+
+1. **Cluster cenderung kompak dan relatif berbentuk bulat atau sferis.** K-Means lebih sesuai untuk mengelompokkan observasi yang memiliki kedekatan terhadap centroid dan penyebaran yang relatif kompak.
+
+2. **Jarak Euclidean merepresentasikan kemiripan antarobservasi.** Observasi dengan jarak Euclidean yang lebih dekat dianggap memiliki karakteristik yang lebih mirip dibandingkan observasi yang jaraknya lebih jauh.
+
+3. **Centroid atau nilai rata-rata dapat mewakili karakteristik cluster.** Setiap kelompok diasumsikan dapat direpresentasikan secara memadai oleh titik pusat yang dihitung dari rata-rata seluruh anggotanya.
+
+4. **Setiap observasi hanya menjadi anggota satu cluster.** K-Means menggunakan pendekatan *hard assignment*, sehingga satu observasi ditempatkan pada satu kelompok tanpa menghasilkan probabilitas keanggotaan terhadap kelompok lainnya.
+
+5. **Cluster memiliki variasi yang relatif sebanding.** Pembagian berdasarkan jarak terhadap centroid cenderung lebih sesuai ketika tingkat penyebaran antarcluster tidak terlalu berbeda.
+
+Selain itu, K-Means sensitif terhadap inisialisasi centroid dan keberadaan nilai ekstrem karena keduanya dapat memengaruhi posisi centroid serta hasil pengelompokan.
+
+**Implikasi terhadap Dataset Penelitian:**
+
+Asumsi K-Means cukup relevan untuk digunakan sebagai model baseline dalam penelitian ini karena dataset memiliki sembilan fitur numerik hasil *feature engineering* yang telah distandardisasi menggunakan `StandardScaler`. Standardisasi membuat setiap fitur berada pada skala yang sebanding sehingga perhitungan jarak Euclidean tidak didominasi oleh fitur yang memiliki rentang nilai lebih besar.
+
+Penggunaan K-Means juga sesuai dengan tujuan penelitian yang ingin menemukan kelompok observasi kabupaten/kota dan tahun berdasarkan kemiripan pola ketersediaan fasilitas serta tenaga kesehatan tanpa menggunakan label kelas awal.
+
+Meskipun demikian, karakteristik data kesehatan antarwilayah belum tentu membentuk kelompok yang benar-benar kompak atau memiliki tingkat penyebaran yang sama. Beberapa fitur juga memiliki korelasi yang relatif tinggi sehingga kemiripan berdasarkan jarak Euclidean perlu diinterpretasikan secara hati-hati.
+
+Oleh karena itu, K-Means digunakan sebagai model baseline untuk mengetahui sejauh mana pendekatan berbasis centroid dapat menggambarkan struktur data penelitian. Keterbatasan asumsi tersebut selanjutnya menjadi pertimbangan dalam membandingkan K-Means dengan Gaussian Mixture Model (GMM) sebagai model advanced.
+
 
 #### 6.1.3 Implementasi (Ringkas)  **[M]**
-```
+```python
+# Contoh kode (opsional, bisa dipindah ke GitHub)
+from sklearn.cluster import KMeans
+
+# Kandidat jumlah cluster
+K_CANDIDATES = [2, 3, 4, 5, 6]
+
+# Konfigurasi awal K-Means
 BASELINE_PARAMS = {
     "init": "k-means++",
     "n_init": 10,
@@ -631,74 +763,125 @@ BASELINE_PARAMS = {
     "algorithm": "lloyd"
 }
 
-K_CANDIDATES = [2, 3, 4, 5, 6]
-
 models = {}
+labels_train_by_k = {}
+labels_val_by_k = {}
 
+# Pelatihan dan assignment cluster
 for k in K_CANDIDATES:
     model = KMeans(
         n_clusters=k,
         **BASELINE_PARAMS
     )
 
+    # Model hanya dilatih menggunakan data training
     model.fit(X_train)
 
-    models[k] = model
+    # Assignment cluster
+    labels_train = model.predict(X_train)
+    labels_val = model.predict(X_val)
 
-    train_labels = model.predict(X_train)
-    val_labels = model.predict(X_val)
+    models[k] = model
+    labels_train_by_k[k] = labels_train
+    labels_val_by_k[k] = labels_val
 ```
 
 #### 6.1.4 Optimization: Objective, Hyperparameter & Regularisasi  **[O]**
 
-Objective/loss yang dioptimalkan:
+**Objective/loss yang dioptimalkan:**
 
-K-Means menggunakan fungsi objektif Within-Cluster Sum of Squares (WCSS) atau Inertia, yaitu meminimalkan jumlah kuadrat jarak antara setiap observasi dengan centroid cluster tempat observasi tersebut berada.
+Model K-Means menggunakan fungsi objektif *Within-Cluster Sum of Squares* (WCSS), yang juga dikenal sebagai *inertia*. Fungsi ini menghitung jumlah kuadrat jarak antara setiap observasi dengan centroid cluster tempat observasi tersebut ditempatkan.
 
 Secara matematis, fungsi objektif K-Means dirumuskan sebagai berikut:
 
 $$
-J = \sum_{j=1}^{K}\sum_{x_i \in C_j}
-|x_i-\mu_j|_2^2
+J = \sum_{i=1}^{n}\sum_{j=1}^{k} r_{ij}\,\lVert x_i-\mu_j\rVert_2^2
 $$
 
 Keterangan:
+- \(x_i\): observasi ke-i.
+- \(\mu_j\): centroid cluster ke-j.
+- \(r_{ij}\): bernilai 1 apabila observasi ke-i menjadi anggota cluster ke-j, dan 0 jika tidak.
+- \(k\): jumlah cluster.
 
-(K): jumlah cluster.
+Tujuan optimasi K-Means adalah meminimalkan nilai WCSS sehingga observasi dalam setiap cluster memiliki jarak yang relatif dekat terhadap centroid-nya. Pada implementasi ini, nilai *inertia* training dicatat untuk setiap kandidat jumlah cluster sebagai salah satu informasi dalam proses analisis.
 
-(C_j): kumpulan observasi pada cluster ke-j.
+**Parameter yang digunakan:**
 
-(x_i): observasi ke-i.
+Eksperimen baseline menggunakan konfigurasi parameter K-Means sebagai berikut:
 
-(\mu_j): centroid cluster ke-j.
+```python
+K_CANDIDATES = [2, 3, 4, 5, 6]
 
-(|x_i-\mu_j|_2^2): kuadrat jarak Euclidean antara observasi dan centroid.
-
-Parameter yang digunakan:
-
-n_clusters: 2, 3, 4, 5, dan 6 sebagai kandidat jumlah cluster yang diuji.
-
-init: k-means++, digunakan untuk membantu menentukan posisi centroid awal secara lebih terstruktur.
-
-n_init: 10, yaitu jumlah pengulangan inisialisasi centroid untuk memperoleh hasil dengan inertia terbaik.
-
-max_iter: 300, sebagai batas maksimum iterasi dalam setiap proses pelatihan.
-
-algorithm: lloyd, yaitu algoritma standar untuk proses pembaruan centroid dan assignment cluster.
-
-random_state: 42, untuk menjaga reproduktibilitas hasil eksperimen.
-
-Strategi optimasi dan pemilihan model:
-
-Pengujian dilakukan dengan membandingkan lima kandidat jumlah cluster menggunakan tiga metrik evaluasi internal, yaitu Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index. Pemilihan kandidat tidak hanya mempertimbangkan nilai metrik, tetapi juga distribusi anggota cluster dan keterwakilan masing-masing cluster pada data validation.
-
-Selain itu, standardisasi fitur dilakukan sebelumnya menggunakan StandardScaler yang di-fit hanya pada data training di tahap Data Preparation. Dengan demikian, proses optimasi K-Means menggunakan data yang telah berada pada skala yang sebanding tanpa melakukan standardisasi ulang.
+BASELINE_PARAMS = {
+    "init": "k-means++",
+    "n_init": 10,
+    "max_iter": 300,
+    "random_state": 42,
+    "algorithm": "lloyd"
+}
+```
 
 #### 6.1.5 Hasil Awal  **[O → P]**
 
-Berdasarkan pengujian pada Validation Set (46 sampel), Model 1 Baseline K-Means (K=3) memperoleh Silhouette Score sebesar 0,6199, DBI sebesar 0,7444, dan CHI sebesar 51,2309. Hasil ini menunjukkan kualitas klaster yang cukup baik, dengan nilai Silhouette pada Training Set sebesar 0,6549 dan DBI sebesar 0,7011.
+**Hasil evaluasi pada validation set:**
 
-Model ini menghasilkan tiga kelompok wilayah, yaitu Klaster 0 yang didominasi kota metropolitan seperti Surabaya, Klaster 2 yang terdiri atas kota-kota menengah dengan rasio fasilitas tinggi seperti Malang, Kediri, Madiun, dan Blitar, serta Klaster 1 yang mencakup sebagian besar kabupaten dengan rasio fasilitas per kapita lebih rendah.
+Eksperimen baseline K-Means dilakukan dengan menguji lima kandidat jumlah cluster, yaitu \(k = 2, 3, 4, 5,\) dan \(6\). Setiap model dilatih menggunakan 208 observasi training yang terdiri dari 26 kabupaten/kota, kemudian dievaluasi pada 48 observasi validation yang berasal dari 6 kabupaten/kota yang berbeda dari data training.
+
+Evaluasi dilakukan menggunakan tiga metrik internal clustering, yaitu Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index. Hasil pengujian pada validation set ditampilkan pada tabel berikut.
+
+| Jumlah Cluster (k) | Cluster Terbentuk pada Validation | Silhouette Score | Davies-Bouldin Index | Calinski-Harabasz Index |
+|---:|---:|---:|---:|---:|
+| 2 | 2 | 0.7716 | 0.3865 | 177.1833 |
+| 3 | 2 | 0.7716 | 0.3865 | 177.1833 |
+| 4 | 2 | 0.7716 | 0.3865 | 177.1833 |
+| 5 | 3 | 0.3148 | 0.9014 | 120.5646 |
+| 6 | 3 | 0.3581 | 0.8969 | 127.3114 |
+
+Berdasarkan hasil tersebut, kandidat \(k = 2\), \(k = 3\), dan \(k = 4\) menghasilkan nilai ketiga metrik validation yang identik. Ketiganya memperoleh Silhouette Score sebesar 0.7716, Davies-Bouldin Index sebesar 0.3865, dan Calinski-Harabasz Index sebesar 177.1833.
+
+Sementara itu, kandidat \(k = 5\) dan \(k = 6\) menghasilkan nilai Silhouette yang lebih rendah serta nilai Davies-Bouldin yang lebih tinggi dibandingkan tiga kandidat sebelumnya. Nilai Calinski-Harabasz pada kedua kandidat tersebut juga lebih rendah.
+
+**Analisis distribusi anggota cluster:**
+
+Selain membandingkan nilai metrik, pemeriksaan dilakukan terhadap jumlah anggota pada setiap cluster di validation set. Pemeriksaan ini diperlukan untuk mengetahui apakah seluruh cluster yang terbentuk pada training juga memperoleh anggota ketika model diterapkan pada data validation.
+
+Pada kandidat \(k = 2\), distribusi validation terdiri dari:
+- Cluster 0: 40 observasi (83,33%).
+- Cluster 1: 8 observasi (16,67%).
+
+Pada kandidat \(k = 3\) dan \(k = 4\), meskipun model membentuk tiga dan empat cluster pada data training, hanya dua cluster yang terisi pada validation. Distribusi anggota validation tetap sama, yaitu 40 dan 8 observasi.
+
+Adapun kandidat \(k = 5\) menghasilkan tiga cluster pada validation dengan distribusi:
+- Cluster 0: 24 observasi (50%).
+- Cluster 1: 8 observasi (16,67%).
+- Cluster 2: 16 observasi (33,33%).
+
+Kandidat \(k = 6\) juga menghasilkan tiga cluster pada validation, dengan distribusi:
+- Cluster 0: 21 observasi (43,75%).
+- Cluster 2: 19 observasi (39,58%).
+- Cluster 3: 8 observasi (16,67%).
+
+Hasil tersebut menunjukkan bahwa jumlah cluster yang ditentukan pada saat training tidak selalu sama dengan jumlah cluster yang terisi ketika model diterapkan pada validation. Dengan demikian, penilaian model tidak cukup hanya berdasarkan jumlah cluster yang ditentukan atau nilai metrik, tetapi juga perlu mempertimbangkan keterwakilan anggota cluster pada data validation.
+
+**Penetapan kandidat baseline sementara:**
+
+Berdasarkan hasil evaluasi, \(k = 2\) ditetapkan sebagai kandidat kerja sementara untuk model baseline K-Means. Pemilihan ini didasarkan pada pertimbangan bahwa kandidat \(k = 2\), \(k = 3\), dan \(k = 4\) menghasilkan nilai metrik serta distribusi anggota validation yang identik. Oleh karena itu, \(k = 2\) dipilih karena memiliki struktur yang sama pada validation dengan kompleksitas model yang lebih sederhana.
+
+Namun, pemilihan \(k = 2\) belum merupakan keputusan final mengenai jumlah kelompok substantif dalam penelitian. Kandidat tersebut masih perlu dibandingkan dengan model advanced Gaussian Mixture Model (GMM), serta diperiksa melalui analisis profil cluster dan evaluasi akhir.
+
+Perlu diperhatikan bahwa nomor cluster yang dihasilkan K-Means bersifat arbitrer. Oleh karena itu, cluster 0 dan cluster 1 belum dapat langsung diinterpretasikan sebagai kategori rendah, sedang, atau tinggi. Interpretasi karakteristik masing-masing cluster dilakukan berdasarkan profil fitur pada tahap analisis berikutnya.
+
+**Batasan evaluasi:**
+
+Hasil pada bagian ini merupakan hasil awal berdasarkan validation set. Data test tidak digunakan dalam pelatihan, pemilihan jumlah cluster, maupun proses optimasi baseline. Evaluasi akhir menggunakan test set akan dilakukan pada Bab 7 untuk menilai hasil model pada data yang belum digunakan selama proses pengembangan.
+
+**Visualisasi hasil validation:**
+
+[Gambar Perbandingan Training dan validation]
+
+Gambar ini menampilkan tiga grafik, yaitu Validation Silhouette Score, Validation Davies-Bouldin Index, dan Validation Calinski-Harabasz Index, untuk memperlihatkan perbandingan kualitas clustering pada setiap kandidat jumlah cluster.
+
 
 ---
 
@@ -706,24 +889,48 @@ Model ini menghasilkan tiga kelompok wilayah, yaitu Klaster 0 yang didominasi ko
 
 #### 6.2.1 Deskripsi Model  **[M]**
 
-**Nama Model:** Gaussian Mixture Model (GMM)  
-**Teori Singkat:**  
-Gaussian Mixture Model (GMM) merupakan metode *probabilistic clustering* yang memodelkan distribusi data sebagai gabungan (campuran) dari $K$ komponen distribusi normal multivariat (Gaussian). Setiap komponen Gaussian ke-$k$ merepresentasikan satu klaster dan dicirikan oleh tiga parameter utama, yaitu bobot campuran (*mixture weight*) $\pi_k$, vektor rata-rata (*mean*) $\mu_k$ sebagai pusat distribusi, serta matriks kovariansi (*covariance*) $\Sigma_k$ yang mengatur bentuk, orientasi, dan penyebaran klaster. Estimasi parameter dilakukan secara iteratif melalui algoritma *Expectation-Maximization* (EM): pada tahap *Expectation* (E-step) dihitung probabilitas posterior (*responsibility*) setiap observasi terhadap masing-masing komponen, sedangkan pada tahap *Maximization* (M-step) parameter $\pi_k$, $\mu_k$, dan $\Sigma_k$ diperbarui untuk memaksimalkan nilai *log-likelihood* hingga mencapai kondisi konvergen.  
+**Nama Model:** Gaussian Mixture Model (GMM)
 
-**Alasan Pemilihan:**  
-Dataset fasilitas dan tenaga kesehatan kabupaten/kota di Provinsi Jawa Timur (2018–2025) terdiri atas sembilan fitur numerik kontinu tanpa label kelas baku, sehingga pendekatan *unsupervised clustering* tetap menjadi pilihan utama. GMM dipilih sebagai model *advanced* untuk melengkapi *baseline* K-Means karena K-Means hanya mengandalkan jarak Euclidean dan *hard assignment* ke titik pusat (centroid), sedangkan GMM menghasilkan probabilitas keanggotaan (*soft assignment*) serta mampu memodelkan klaster dengan ukuran, orientasi, dan variasi korelasi antarfitur yang berbeda melalui matriks kovariansi penuh (`covariance_type="full"`).
+**Teori Singkat:**
+
+Gaussian Mixture Model (GMM) merupakan algoritma *unsupervised learning* yang digunakan untuk melakukan clustering dengan pendekatan probabilistik. GMM mengasumsikan bahwa data berasal dari gabungan beberapa distribusi Gaussian, di mana setiap distribusi merepresentasikan satu cluster.
+
+Setiap komponen Gaussian memiliki tiga parameter utama, yaitu *mixture weight* (\(\pi_k\)) yang menunjukkan proporsi suatu komponen, *mean* (\(\mu_k\)) yang menunjukkan pusat distribusi, dan *covariance* (\(\Sigma_k\)) yang menggambarkan bentuk serta penyebaran data dalam komponen tersebut.
+
+GMM umumnya menggunakan algoritma *Expectation-Maximization* (EM) untuk mengestimasi parameter model melalui dua tahapan yang dilakukan secara berulang:
+
+1. **Expectation (E-step):** Menghitung probabilitas setiap observasi untuk menjadi anggota masing-masing komponen Gaussian.
+2. **Maximization (M-step):** Memperbarui nilai *mixture weight*, *mean*, dan *covariance* berdasarkan probabilitas keanggotaan yang telah dihitung.
+
+Proses tersebut dilakukan secara berulang hingga model mencapai kondisi konvergensi atau batas iterasi yang ditentukan.
+
+Berbeda dengan K-Means yang menetapkan setiap observasi ke satu cluster berdasarkan jarak terdekat (*hard assignment*), GMM menghasilkan probabilitas keanggotaan (*soft assignment*). Dengan demikian, GMM dapat memberikan informasi mengenai tingkat keyakinan model terhadap pengelompokan setiap observasi.
+
+**Alasan Pemilihan:**
+
+GMM dipilih sebagai model *advanced* karena memiliki pendekatan clustering yang lebih fleksibel dibandingkan K-Means. Penelitian ini menggunakan sembilan fitur numerik hasil *feature engineering* yang telah distandardisasi untuk menggambarkan ketersediaan fasilitas dan tenaga kesehatan di kabupaten/kota Provinsi Jawa Timur.
+
+Pola ketersediaan fasilitas dan tenaga kesehatan dapat memiliki kombinasi indikator yang berbeda antarwilayah. Oleh karena itu, pengelompokan tidak selalu harus didasarkan pada jarak terhadap centroid dengan asumsi cluster yang cenderung kompak.
+
+GMM memungkinkan pembentukan cluster berdasarkan distribusi probabilitas serta dapat merepresentasikan kelompok dengan bentuk, orientasi, dan penyebaran yang berbeda melalui pengaturan matriks *covariance*. Selain itu, probabilitas keanggotaan yang dihasilkan dapat digunakan untuk melihat tingkat ketidakpastian pengelompokan observasi.
+
+Penggunaan GMM diharapkan dapat memberikan perspektif tambahan terhadap pola pengelompokan yang dihasilkan oleh K-Means. Namun, GMM tidak diasumsikan selalu menghasilkan performa yang lebih baik sehingga hasilnya tetap perlu dibandingkan menggunakan metrik evaluasi pada validation set.
 
 **Keunggulan:**
-- Menghasilkan probabilitas keanggotaan untuk setiap komponen klaster (*soft assignment*), sehingga tingkat kepastian atau tumpang tindih pengelompokan antarwilayah dapat diukur secara kuantitatif.
-- Fleksibel dalam merepresentasikan bentuk klaster non-sferis (elips) dengan orientasi dan sebaran yang berbeda-beda antar-klaster melalui matriks kovariansi penuh (`full`).
-- Mampu menangkap struktur korelasi antarfitur di dalam masing-masing klaster.
-- Berbasis fungsi *log-likelihood*, sehingga menyediakan kriteria informasi berbasis kompleksitas model seperti *Akaike Information Criterion* (AIC) dan *Bayesian Information Criterion* (BIC) sebagai informasi pendukung evaluasi.
+
+- Menghasilkan probabilitas keanggotaan cluster sehingga memberikan informasi mengenai tingkat keyakinan model terhadap hasil pengelompokan.
+- Lebih fleksibel dalam merepresentasikan bentuk cluster dibandingkan K-Means, terutama ketika menggunakan konfigurasi `covariance_type="full"`.
+- Dapat memodelkan cluster dengan ukuran, orientasi, dan penyebaran yang berbeda.
+- Dapat mengakomodasi kemungkinan adanya cluster yang saling tumpang tindih.
+- Menyediakan nilai log-likelihood serta kriteria AIC dan BIC sebagai informasi tambahan dalam mengevaluasi kecocokan dan kompleksitas model.
 
 **Kelemahan:**
-- Jumlah komponen ($K$) tetap harus ditentukan di awal eksperimen.
-- Sensitif terhadap inisialisasi parameter awal dan berpotensi terjebak pada titik optimum lokal.
-- Pada ukuran sampel pelatihan yang relatif terbatas (208 observasi pada 9 fitur), estimasi matriks kovariansi penuh membutuhkan parameter yang banyak sehingga rentan mengalami matriks kovariansi singular (*ill-conditioned*) atau *overfitting* jika tidak dikendalikan dengan regularisasi (`reg_covar`).
-- Asumsi bahwa data mengikuti campuran distribusi Gaussian tidak selalu sepenuhnya mencerminkan distribusi empiris data wilayah.
+
+- Jumlah komponen atau cluster harus ditentukan sebelum proses pemodelan.
+- Sensitif terhadap inisialisasi parameter dan berpotensi mencapai solusi optimum lokal.
+- Estimasi matriks *covariance* dapat menjadi tidak stabil apabila jumlah observasi relatif terbatas atau terdapat komponen dengan sedikit anggota.
+- Membutuhkan pengaturan regularisasi, seperti `reg_covar`, untuk mengurangi risiko matriks *covariance* yang tidak stabil.
+- Memiliki asumsi bahwa data dapat direpresentasikan sebagai campuran distribusi Gaussian, sehingga hasil pengelompokan dapat kurang optimal apabila karakteristik distribusi data tidak sesuai dengan asumsi tersebut.
 
 ---
 
@@ -749,6 +956,12 @@ Melalui perbedaan tersebut, GMM mampu mempelajari korelasi internal antarindikat
 
 #### 6.2.3 Implementasi (Ringkas)  **[M]**
 
+Implementasi model Advanced menggunakan algoritma Gaussian Mixture Model (GMM) dari library Scikit-learn. Model dibangun menggunakan sembilan fitur numerik hasil *feature engineering* yang telah melalui proses standardisasi pada tahap Data Preparation.
+
+Eksperimen dilakukan dengan menguji lima kandidat jumlah komponen Gaussian, yaitu \(k = 2, 3, 4, 5,\) dan \(6\). Setiap model dilatih menggunakan data training, sedangkan data validation hanya digunakan untuk menghasilkan prediksi cluster dan mengevaluasi hasil pengelompokan. Data test tidak digunakan pada tahap ini.
+
+Berikut implementasi ringkas model GMM:
+
 ```python
 from sklearn.mixture import GaussianMixture
 
@@ -765,19 +978,35 @@ GMM_PARAMS = {
 }
 
 models = {}
-labels_train_by_k, labels_val_by_k = {}, {}
-prob_train_by_k, prob_val_by_k = {}, {}
+labels_train_by_k = {}
+labels_val_by_k = {}
+prob_train_by_k = {}
+prob_val_by_k = {}
 
 for k in K_CANDIDATES:
-    model = GaussianMixture(n_components=k, **GMM_PARAMS)
+    model = GaussianMixture(
+        n_components=k,
+        **GMM_PARAMS
+    )
+
+    # Training hanya menggunakan data training
     model.fit(X_train)
 
+    # Prediksi cluster pada training dan validation
+    labels_train = model.predict(X_train)
+    labels_val = model.predict(X_val)
+
+    # Menghitung probabilitas keanggotaan cluster
+    prob_train = model.predict_proba(X_train)
+    prob_val = model.predict_proba(X_val)
+
     models[k] = model
-    labels_train_by_k[k] = model.predict(X_train)
-    labels_val_by_k[k] = model.predict(X_val)
-    prob_train_by_k[k] = model.predict_proba(X_train)
-    prob_val_by_k[k] = model.predict_proba(X_val)
+    labels_train_by_k[k] = labels_train
+    labels_val_by_k[k] = labels_val
+    prob_train_by_k[k] = prob_train
+    prob_val_by_k[k] = prob_val
 ```
+
 
 ---
 
@@ -798,7 +1027,7 @@ for k in K_CANDIDATES:
 - Metode: Grid Search (mengevaluasi seluruh 96 kombinasi parameter pada ruang pencarian; 0 kombinasi gagal).
 
 - Search space:
-   - n_components (k): [2, 3, 4
+   - n_components (k): [2, 3, 4]
    - covariance_type: ["full", "tied", "diag", "spherical"]
    - reg_covar: [1e-4, 1e-3, 1e-2, 1e-1]
    - init_params: ["kmeans", "k-means++"]
@@ -815,24 +1044,69 @@ for k in K_CANDIDATES:
    - Catatan penjelasan: Penurunan BIC_Train dari 1,491.4020 menjadi 1,478.2709 menunjukkan kecocokan likelihood kompleksitas pada data training membaik, namun metrik Val_Silhouette, Val_DBI, dan Val_CHI pada validation set tetap sama (0.7716, 0.3865, 177.1833). Oleh karena itu, perbaikan BIC tidak disimpulkan sebagai peningkatan kualitas pemisahan klaster pada data validasi. Selain itu, konfigurasi k=3 yang hanya mengisi 2 klaster aktif pada validation set tidak dipilih hanya karena nilai BIC nya lebih rendah.
 
 #### 6.2.5 Kontrol Overfitting  **[O]**
-Pada dataset berukuran terbatas (308 observasi training dengan 9 fitur pada 26 wilayah), estimasi distribusi Gaussian rentan mengalami overfitting atau ketidakstabilan matriks kovarians. Kontrol overfitting diterapkan melalui beberapa mekanisme:
-- reg_covar: Menambahkan nilai regularisasi kecil ke diagonal matriks kovarians agar matriks tetap positive-definite dan tidak mengalami singularitas atau kolaps saat estimasi EM.
+Pengendalian overfitting pada Gaussian Mixture Model (GMM) dilakukan melalui pembatasan kompleksitas model dan pengujian kestabilan hasil pengelompokan. Berbeda dengan model deep learning, GMM tidak menggunakan teknik regularisasi seperti Dropout atau Weight Decay. Oleh karena itu, pengendalian kompleksitas dilakukan melalui beberapa pendekatan berikut.
 
-- n_init: Menjalankan beberapa inisialisasi EM (10 kali saat Grid Search dan 15 kali pada model final) untuk mengurangi risiko terjebak pada local optimum yang kurang tergeneralisasi.
+**Strategi Kontrol Overfitting:**
 
-- max_iter dan tol: Membatasi jumlah iterasi maksimum (500) dan menetapkan ambang toleransi perubahan lower bound (1e-3) agar proses EM berhenti secara terukur dan konsisten.
+1. **Pembatasan Jumlah Komponen Gaussian**
 
-- Evaluasi struktur kovarians & keterisian klaster: Membandingkan full, tied, diag, dan spherical serta mewajibkan seluruh komponen tetap aktif pada validation set (All_Active = True) daripada memilih model hanya berdasarkan BIC_Train.
+   Jumlah komponen Gaussian dibatasi pada rentang 2 hingga 6. Pembatasan ini bertujuan menghindari penggunaan komponen yang terlalu banyak sehingga model tidak membentuk kelompok secara berlebihan berdasarkan karakteristik data training.
+
+2. **Pengujian Struktur Matriks Kovarians**
+
+   Pengujian dilakukan terhadap beberapa jenis struktur kovarians, yaitu `full`, `diag`, dan `tied`. Perbedaan struktur tersebut memengaruhi jumlah parameter yang harus diestimasi oleh model. Pengujian ini bertujuan mengetahui struktur kovarians yang mampu merepresentasikan pola data dengan kompleksitas yang sesuai.
+
+3. **Regularisasi Matriks Kovarians**
+
+   Parameter `reg_covar` digunakan untuk menambahkan nilai regularisasi pada diagonal matriks kovarians. Pendekatan ini membantu menjaga kestabilan estimasi matriks kovarians dan mengurangi risiko singularitas, terutama ketika jumlah observasi relatif terbatas dibandingkan jumlah parameter yang perlu diestimasi.
+
+4. **Penggunaan Multiple Initialization**
+
+   Parameter `n_init` digunakan untuk menjalankan beberapa inisialisasi model dengan titik awal berbeda. Strategi ini mengurangi ketergantungan terhadap satu inisialisasi dan membantu memperoleh solusi yang lebih stabil dalam proses optimasi Expectation-Maximization (EM).
+
+5. **Validasi Berbasis Kelompok Wilayah**
+
+   Evaluasi menggunakan GroupKFold berdasarkan identitas Kabupaten/Kota. Dengan pendekatan ini, observasi dari wilayah yang sama tidak tersebar antara training fold dan validation fold. Strategi tersebut digunakan untuk menguji kemampuan generalisasi model terhadap wilayah yang tidak digunakan dalam proses pelatihan.
+
+6. **Pemeriksaan Hasil pada Hold-out Validation Set**
+
+   Setelah proses pemilihan konfigurasi, model diperiksa kembali menggunakan validation set yang berisi enam wilayah berbeda dari data training. Pemeriksaan dilakukan melalui metrik clustering, distribusi jumlah anggota klaster, serta probabilitas keanggotaan untuk mengetahui kestabilan hasil pengelompokan.
+
+**Kesimpulan:**
+
+Pengendalian kompleksitas GMM dilakukan melalui kombinasi pembatasan jumlah komponen, pemilihan struktur kovarians, regularisasi matriks kovarians, dan validasi berbasis kelompok wilayah. Pendekatan tersebut digunakan untuk mengurangi risiko model terlalu menyesuaikan diri terhadap data training serta memastikan bahwa konfigurasi yang dipilih tetap menghasilkan pengelompokan yang baik pada data validation.
+
+Meskipun demikian, penerapan strategi tersebut tidak secara otomatis membuktikan bahwa model sepenuhnya bebas dari overfitting. Oleh karena itu, hasil validasi dan evaluasi lanjutan tetap diperlukan untuk menilai kemampuan generalisasi model.
+
 
 #### 6.2.6 Hasil Model  **[O → P]**
 
-Pada validation set (48 observasi dari 6 wilayah), model GMM hasil tuning (k=2, cov=full, reg_covar=0.0001, init_params=kmeans, n_init=15) memperoleh:
-- Jumlah klaster terbentuk: 2 klaster aktif (seluruh komponen terisi penuh).
-- Validation Silhouette Score: 0.7716.
-- Validation Davies-Bouldin Index (DBI): 0.3865.
-- Validation Calinski-Harabasz Index (CHI): 177.1833.
-- Kepastian probabilitas & stabilitas: Rata-rata Max Posterior Probability 1.0000, rata-rata Assignment Entropy 0.0000, dan rata-rata Adjusted Rand Index (ARI) lintas 10 random seed sebesar 1.0000.
-(Evaluasi akhir pada test set akan dibahas pada Bab 7).
+Pengujian awal Gaussian Mixture Model (GMM) dilakukan menggunakan validation set yang terdiri dari 48 observasi dari 6 wilayah Kabupaten/Kota yang tidak digunakan dalam proses pelatihan. Model dilatih menggunakan 208 observasi training dengan sembilan fitur numerik yang telah melalui proses standardisasi.
+
+Pengujian dilakukan terhadap lima variasi jumlah komponen Gaussian, yaitu k = 2, 3, 4, 5, dan 6. Setiap konfigurasi diperiksa berdasarkan status konvergensi, jumlah klaster yang terbentuk pada validation set, serta tiga metrik evaluasi clustering, yaitu Silhouette Score, Davies-Bouldin Index, dan Calinski-Harabasz Index.
+
+**Hasil Pengujian Model:**
+
+| Jumlah Komponen (k) | Jumlah Klaster Validation | Silhouette Score | Davies-Bouldin Index | Calinski-Harabasz Index | BIC Training |
+|---|---:|---:|---:|---:|---:|
+| 2 | 2 | 0.7716 | 0.3865 | 177.1833 | 1491.402 |
+| 3 | 3 | 0.6625 | 1.5826 | 91.2294 | 1255.114 |
+| 4 | 2 | 0.7716 | 0.3865 | 177.1833 | 1268.349 |
+| 5 | 4 | 0.1099 | 1.2638 | 67.3302 | 1057.133 |
+| 6 | 3 | 0.1428 | 0.9525 | 100.0620 | 1084.415 |
+
+**Analisis Hasil:**
+
+Berdasarkan hasil pengujian, konfigurasi GMM dengan k = 2 dan k = 4 menghasilkan nilai evaluasi validation yang identik, yaitu Silhouette Score sebesar 0.7716, Davies-Bouldin Index sebesar 0.3865, dan Calinski-Harabasz Index sebesar 177.1833. Kedua konfigurasi tersebut menghasilkan dua klaster pada validation set.
+
+Konfigurasi k = 2 dan k = 4 menunjukkan kualitas pemisahan klaster yang lebih baik dibandingkan konfigurasi lainnya berdasarkan ketiga metrik evaluasi. Sementara itu, konfigurasi k = 5 menghasilkan nilai BIC training terendah sebesar 1057.133, tetapi kualitas clustering pada validation set lebih rendah, dengan Silhouette Score sebesar 0.1099 dan Davies-Bouldin Index sebesar 1.2638. Hal ini menunjukkan bahwa pemilihan jumlah komponen tidak cukup hanya didasarkan pada nilai BIC, tetapi juga perlu mempertimbangkan kualitas pengelompokan pada validation set.
+
+**Kesimpulan Sementara:**
+
+Berdasarkan hasil evaluasi validation, konfigurasi GMM dengan k = 2 ditetapkan sebagai kandidat awal yang diprioritaskan untuk analisis lanjutan. Pemilihan ini mempertimbangkan kualitas pemisahan klaster yang baik serta jumlah komponen yang lebih sederhana dibandingkan k = 4, dengan tetap memperhatikan bahwa kedua konfigurasi menghasilkan metrik validation yang identik.
+
+Seluruh konfigurasi yang diuji berhasil mencapai kondisi konvergen. Namun, pemilihan konfigurasi akhir masih perlu mempertimbangkan hasil optimasi lanjutan, distribusi probabilitas keanggotaan, dan perbandingan dengan model baseline K-Means.
+
 ---
 
 ### 6.3 Model 3 — Deep Learning Model (WAJIB)
